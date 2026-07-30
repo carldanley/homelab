@@ -8,3 +8,4 @@ components:
 resources:
   - ./qdrant/ks.yaml
   - ./crawl4ai/ks.yaml
+  - ./buzz/ks.yaml
