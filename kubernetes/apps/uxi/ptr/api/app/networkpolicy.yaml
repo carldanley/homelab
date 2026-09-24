@@ -21,6 +21,10 @@ spec:
             matchLabels:
               app.kubernetes.io/name: uxi-ptr-server
               app.kubernetes.io/component: worker
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: uxi-ptr-server
+              app.kubernetes.io/component: social
       ports:
         - protocol: TCP
           port: 21017

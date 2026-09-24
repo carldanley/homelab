@@ -30,7 +30,7 @@ spec:
         gpu.homelab/amd: 'true'
       containers:
         - name: state
-          image: git.${DOMAIN_7}/unbound-xi/server-state:v0.6.0@sha256:b9170b73314034ec2e682ef51a97d6a93e55f78a375538e61210ed48c4855e62
+          image: git.${DOMAIN_7}/unbound-xi/server-state:v0.8.0@sha256:4e4b44a1dfb1b42a6cd462fcad18472d49c0d3ed7069fdd214e0bd7ea03e08fe
           imagePullPolicy: IfNotPresent
           command:
             - unbound-state
