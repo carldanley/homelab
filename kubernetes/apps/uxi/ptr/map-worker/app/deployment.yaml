@@ -30,7 +30,7 @@ spec:
         gpu.homelab/amd: 'true'
       containers:
         - name: worker
-          image: git.r1p.dev/unbound-xi/server-worker:v0.19.0@sha256:25c2229635a41baebfe031da7978a8966279a858e3aa14fa7e8b929565912cd6
+          image: git.r1p.dev/unbound-xi/server-worker:v0.20.0@sha256:20cf16473941fb279191b6a318ec713578812d4ea1756329acb4de0ebb95d862
           imagePullPolicy: IfNotPresent
           command:
             - unbound-worker

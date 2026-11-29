@@ -30,7 +30,7 @@ spec:
         gpu.homelab/amd: 'true'
       containers:
         - name: gateway
-          image: git.r1p.dev/unbound-xi/server-gateway:v0.16.1@sha256:347a224734c7cefd7da2e8581e254aaa72afca824f75cc081a9993def4eb3512
+          image: git.r1p.dev/unbound-xi/server-gateway:v0.17.0@sha256:0c11106ae116906656ca01c9673efa515fbf2c290740f2b688515166cc2f3df7
           imagePullPolicy: IfNotPresent
           command:
             - unbound-gateway

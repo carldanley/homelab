@@ -31,7 +31,7 @@ spec:
         gpu.homelab/amd: 'true'
       containers:
         - name: social
-          image: git.r1p.dev/unbound-xi/server-social:v0.6.1@sha256:bec564ef917e20b52dd0f8dc598a4f968c2d5b799a854686a0d2af2d59587632
+          image: git.r1p.dev/unbound-xi/server-social:v0.7.0@sha256:9ccfe39ed860407c53c210bf54d3275d6b4aa8917955fad9cc9cfcf9c52552f4
           imagePullPolicy: IfNotPresent
           command:
             - unbound-social
