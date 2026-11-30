@@ -12,31 +12,61 @@ spec:
   values:
     controllers:
       recyclarr:
-        type: cronjob
-        cronjob:
-          schedule: "@daily"
-          timeZone: &timeZone America/New_York
-          concurrencyPolicy: Forbid
-          successfulJobsHistory: 1
-          failedJobsHistory: 1
-          ttlSecondsAfterFinished: 86400
+        type: deployment
+        replicas: 1
+        # One server owns the state volume, so the old pod stops before the new one mounts it.
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
         containers:
           app:
+            # Recyclarr 9 runs as a server and syncs on its own schedule: daily at
+            # midnight in TZ. Run a sync by hand with
+            # `kubectl exec deploy/recyclarr -- recyclarr sync`.
             image:
               repository: ghcr.io/recyclarr/recyclarr
               tag: 9.0.0@sha256:4973d11b18b5ef09fb226f4161eecb16434ff7e6b43c56d50fceb52fb22c66c7
-            args:
-              - sync
             env:
-              TZ: *timeZone
+              TZ: &timeZone America/New_York
+              RECYCLARR_STATE_DIR: /state
+              RECYCLARR_DATA_DIR: /data
             envFrom:
               - secretRef:
                   name: "{{ .Release.Name }}-secret"
+              - secretRef:
+                  name: "{{ .Release.Name }}-api-secret"
+            probes:
+              # The first start clones the guides before the server listens.
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /livez
+                    port: 7983
+                  periodSeconds: 2
+                  failureThreshold: 150
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /livez
+                    port: 7983
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /readyz
+                    port: 7983
+                  periodSeconds: 5
             resources:
               requests:
                 cpu: 10m
+                memory: 256Mi
               limits:
-                memory: 128Mi
+                memory: 512Mi
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
@@ -45,6 +75,7 @@ spec:
                   - ALL
 
     defaultPodOptions:
+      automountServiceAccountToken: false
       hostUsers: false
       securityContext:
         runAsNonRoot: true
@@ -54,19 +85,22 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
 
     persistence:
-      config:
+      state:
         existingClaim: "{{ .Release.Name }}"
+        globalMounts:
+          - path: /state
       config-file:
         type: configMap
         name: "{{ .Release.Name }}-configmap"
         globalMounts:
-          - path: /config/recyclarr.yml
+          - path: /config/configs/recyclarr.yml
             subPath: recyclarr.yml
             readOnly: true
+      data:
+        type: emptyDir
+        globalMounts:
+          - path: /data
       tmpfs:
         type: emptyDir
         globalMounts:
-          - path: /config/logs
-            subPath: logs
-          - path: /config/repositories
-            subPath: repositories
+          - path: /tmp
