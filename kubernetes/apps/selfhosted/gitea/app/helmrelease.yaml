@@ -117,7 +117,7 @@ spec:
     # Kopiur then captures both in the same off-cluster snapshot generation.
     extraContainers:
       - name: database-backup
-        image: public.ecr.aws/docker/library/postgres:19.0-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+        image: public.ecr.aws/docker/library/postgres:19.0-alpine@sha256:5486f5ec5895b1865a92723024e364ed90d09f3def5380251a0523df50608baa
         command:
           - /bin/sh
           - -ec
