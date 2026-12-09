@@ -16,7 +16,7 @@ spec:
           app:
             image:
               repository: rhasspy/wyoming-whisper
-              tag: 3.11.1
+              tag: 3.12.0
             args:
               - --model=small
               - --language=en
