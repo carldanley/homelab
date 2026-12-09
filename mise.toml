@@ -1,7 +1,7 @@
 [tools]
 # Keep kubectl and talosctl aligned with the versions declared for cluster upgrades.
 kubectl = "1.37.4"
-talosctl = "1.14.7"
+talosctl = "1.14.8"
 
 # Flux/Helm workflow tools.
 flux2 = "2.10.1"
