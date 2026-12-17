@@ -1,0 +1,22 @@
+---
+# Drops SSH from every address on the ban list. It only denies: default deny
+# stays off, so everything else reaches Gitea exactly as it did without it.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: gitea-ssh-ban
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: gitea
+      app.kubernetes.io/instance: gitea
+  enableDefaultDeny:
+    ingress: false
+    egress: false
+  ingressDeny:
+    - fromCIDRSet:
+        - cidrGroupRef: gitea-ssh-banned
+      toPorts:
+        - ports:
+            - port: "2222"
+              protocol: TCP

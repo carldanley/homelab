@@ -1,0 +1,102 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: gitea-ssh-ban
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  values:
+    global:
+      createDefaultServiceAccount: false
+
+    controllers:
+      gitea-ssh-ban:
+        replicas: 1
+        # One loop owns the ledger, so the old pod stops before the new one starts.
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: public.ecr.aws/docker/library/python
+              tag: 3.14-alpine@sha256:f7fe79c2ed17558835aaeeaa1a5236a14834ce5341bd1ef89d93646b9feaa7b3
+            command:
+              - banctl
+              - run
+            env:
+              VLOGS_URL: http://victoria-logs-server.observability.svc.cluster.local:9428
+              # Keep these two equal to the GiteaSSHAuthenticationFailures alert,
+              # so an alert in Discord always means a ban.
+              THRESHOLD: "50"
+              WINDOW_MINUTES: "10"
+              BAN_DAYS: "30"
+              INTERVAL_SECONDS: "30"
+              PYTHONDONTWRITEBYTECODE: "1"
+              PYTHONUNBUFFERED: "1"
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command:
+                      - banctl
+                      - live
+                  initialDelaySeconds: 60
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command:
+                      - banctl
+                      - ready
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 1
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+        serviceAccount:
+          name: gitea-ssh-ban
+
+    defaultPodOptions:
+      automountServiceAccountToken: true
+      hostUsers: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 568
+        runAsGroup: 568
+        seccompProfile:
+          type: RuntimeDefault
+
+    persistence:
+      script:
+        type: configMap
+        name: "{{ .Release.Name }}-script"
+        defaultMode: 0555
+        globalMounts:
+          - path: /usr/local/bin/banctl
+            subPath: banctl
+            readOnly: true
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

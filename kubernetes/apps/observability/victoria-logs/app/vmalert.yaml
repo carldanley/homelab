@@ -45,11 +45,15 @@ spec:
               interval: 1m
               rules:
                 - alert: GiteaSSHAuthenticationFailures
+                  # Keep the window, the threshold and the pattern equal to
+                  # the gitea-ssh-ban pod's (selfhosted/gitea/ssh-ban), so this
+                  # alert always means a ban. The pattern matches the whole
+                  # line, so text in another log line cannot name an address.
                   expr: >-
                     _time:10m k_namespace_name:selfhosted app:gitea
-                    "Failed authentication attempt from"
-                    | extract_regexp "Failed authentication attempt from
-                    (?P<remote_ip>(?:[0-9]{1,3}\\.){3}[0-9]{1,3}|\\[[0-9A-Fa-f:]+\\])(?::[0-9]+)?"
+                    k_container_name:gitea "Failed authentication attempt from"
+                    | extract_regexp `^[0-9/]+ [0-9:]+ modules/ssh/ssh\.go:[0-9]+:sshConnectionFailed\(\) \[W\] Failed authentication attempt from (?P<remote_ip>(?:[0-9]{1,3}\.){3}[0-9]{1,3}):[0-9]+$`
+                    | filter remote_ip:*
                     | stats by (remote_ip) count() as failed_authentications
                     | filter failed_authentications:>50
                     | fields remote_ip, failed_authentications
@@ -57,9 +61,11 @@ spec:
                     summary: Repeated Gitea SSH authentication failures
                     description: >-
                       Gitea received {{ $value | humanize }} failed SSH
-                      authentication attempts from {{ $labels.remote_ip }} in
-                      the last 10 minutes. Review the source in VictoriaLogs
-                      before blocking it.
+                      connections from {{ $labels.remote_ip }} in the last 10
+                      minutes. Unless it is a private address, it is now banned
+                      from SSH for 30 days. To lift the ban: kubectl -n
+                      selfhosted exec deploy/gitea-ssh-ban -- banctl unban
+                      {{ $labels.remote_ip }}
                   labels:
                     namespace: selfhosted
                     severity: warning
@@ -68,7 +74,9 @@ spec:
                 - alert: GiteaSSHAuthenticationFailuresHighVolume
                   expr: >-
                     _time:10m k_namespace_name:selfhosted app:gitea
-                    "Failed authentication attempt from"
+                    k_container_name:gitea "Failed authentication attempt from"
+                    | extract_regexp `^[0-9/]+ [0-9:]+ modules/ssh/ssh\.go:[0-9]+:sshConnectionFailed\(\) \[W\] Failed authentication attempt from (?P<remote_ip>(?:[0-9]{1,3}\.){3}[0-9]{1,3}):[0-9]+$`
+                    | filter remote_ip:*
                     | stats count() as failed_authentications
                     | filter failed_authentications:>500
                     | fields failed_authentications
