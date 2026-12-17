@@ -14,5 +14,12 @@
       matchFileNames: ["kubernetes/apps/uxi/**"],
       allowedVersions: "<=18",
     },
+    {
+      // Talos 1.14 cannot upgrade Kubernetes past 1.37. Lift this once the
+      // nodes run Talos 1.15.
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/siderolabs/kubelet"],
+      allowedVersions: "<1.38.0",
+    },
   ],
 }
