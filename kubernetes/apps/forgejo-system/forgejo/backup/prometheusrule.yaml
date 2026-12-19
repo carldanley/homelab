@@ -11,11 +11,11 @@ spec:
           expr: |-
             (
               time() - (
-                kube_cronjob_status_last_successful_time{namespace="selfhosted",cronjob="forgejo-backup"}
-                or kube_cronjob_created{namespace="selfhosted",cronjob="forgejo-backup"}
+                kube_cronjob_status_last_successful_time{namespace="forgejo-system",cronjob="forgejo-backup"}
+                or kube_cronjob_created{namespace="forgejo-system",cronjob="forgejo-backup"}
               ) > 4 * 3600
             )
-            or absent(kube_cronjob_created{namespace="selfhosted",cronjob="forgejo-backup"})
+            or absent(kube_cronjob_created{namespace="forgejo-system",cronjob="forgejo-backup"})
           for: 5m
           labels:
             severity: critical
@@ -23,9 +23,9 @@ spec:
             summary: No successful Forgejo backup in the last four hours
         - alert: ForgejoBackupJobFailed
           expr: |-
-            (kube_job_status_failed{namespace="selfhosted",job_name=~"forgejo-backup(-watchdog)?-[0-9]+"} > 0)
+            (kube_job_status_failed{namespace="forgejo-system",job_name=~"forgejo-backup(-watchdog)?-[0-9]+"} > 0)
             and on (namespace, job_name)
-            (time() - kube_job_status_start_time{namespace="selfhosted"} < 3 * 3600)
+            (time() - kube_job_status_start_time{namespace="forgejo-system"} < 3 * 3600)
           for: 2m
           labels:
             severity: warning
@@ -33,8 +33,8 @@ spec:
             summary: Forgejo backup or recovery watchdog failed
         - alert: ForgejoReplicaUnavailable
           expr: |-
-            kube_deployment_status_replicas_available{namespace="selfhosted",deployment="forgejo"} < 1
-            or absent(kube_deployment_status_replicas_available{namespace="selfhosted",deployment="forgejo"})
+            kube_deployment_status_replicas_available{namespace="forgejo-system",deployment="forgejo"} < 1
+            or absent(kube_deployment_status_replicas_available{namespace="forgejo-system",deployment="forgejo"})
           for: 3m
           labels:
             severity: critical

@@ -7,7 +7,7 @@ metadata:
 spec:
   dependsOn:
     - name: forgejo
-      namespace: selfhosted
+      namespace: forgejo-system
   interval: 1h
   path: ./kubernetes/apps/forgejo-runner-system/runner
   postBuild:

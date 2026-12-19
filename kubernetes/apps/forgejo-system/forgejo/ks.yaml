@@ -3,7 +3,7 @@ apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
   name: &app forgejo
-  namespace: &namespace selfhosted
+  namespace: &namespace forgejo-system
 spec:
   commonMetadata:
     labels:
@@ -14,7 +14,7 @@ spec:
     - name: cloudnative-pg-cluster
       namespace: databases
   interval: 1h
-  path: ./kubernetes/apps/selfhosted/forgejo/app
+  path: ./kubernetes/apps/forgejo-system/forgejo/app
   postBuild:
     substituteFrom:
       - kind: Secret
@@ -33,13 +33,13 @@ apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
   name: forgejo-backup
-  namespace: &namespace selfhosted
+  namespace: &namespace forgejo-system
 spec:
   dependsOn:
     - name: forgejo
       namespace: *namespace
   interval: 1h
-  path: ./kubernetes/apps/selfhosted/forgejo/backup
+  path: ./kubernetes/apps/forgejo-system/forgejo/backup
   prune: true
   sourceRef:
     kind: GitRepository
@@ -54,13 +54,13 @@ apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
   name: forgejo-web
-  namespace: &namespace selfhosted
+  namespace: &namespace forgejo-system
 spec:
   dependsOn:
     - name: forgejo
       namespace: *namespace
   interval: 1h
-  path: ./kubernetes/apps/selfhosted/forgejo/web
+  path: ./kubernetes/apps/forgejo-system/forgejo/web
   postBuild:
     substituteFrom:
       - kind: Secret

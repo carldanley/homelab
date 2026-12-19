@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 
-SOURCE = Path(__file__).resolve().parents[2] / "kubernetes/apps/selfhosted/forgejo/backup/backup.py"
+SOURCE = Path(__file__).resolve().parents[2] / "kubernetes/apps/forgejo-system/forgejo/backup/backup.py"
 spec = importlib.util.spec_from_file_location("backup", SOURCE)
 backup = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(backup)
