@@ -1,0 +1,26 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../base
+  - ./externalsecret.yaml
+  - ./network.yaml
+  - ./quota.yaml
+configMapGenerator:
+  - name: forgejo-runner-images-config
+    namespace: forgejo-runner-system
+    files:
+      - runner.yaml
+      - image.yaml
+patches:
+  - target:
+      kind: Role
+    patch: |-
+      - op: replace
+        path: /metadata/namespace
+        value: forgejo-image-jobs
+  - target:
+      kind: Deployment
+    path: ./deployment-patch.yaml
+    options:
+      allowNameChange: true

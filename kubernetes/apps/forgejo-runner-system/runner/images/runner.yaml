@@ -1,0 +1,23 @@
+log:
+  level: info
+runner:
+  capacity: 1
+  timeout: 30m
+  shutdown_timeout: 90s
+  labels:
+    - image-amd64:k8s:///config/image.yaml
+plugins:
+  k8s:
+    address: unix:///socket/runner.sock
+    options:
+      namespace: forgejo-image-jobs
+      poll_timeout: 5m
+      services_mode: sidecar
+container:
+  docker_host: "-"
+  privileged: false
+  workdir_parent: shared/workdir
+host:
+  workdir_parent: /data/act
+cache:
+  enabled: false

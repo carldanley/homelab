@@ -9,8 +9,10 @@ spec:
   failurePolicy: Fail
   matchConstraints:
     namespaceSelector:
-      matchLabels:
-        kubernetes.io/metadata.name: forgejo-jobs
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: [forgejo-jobs, forgejo-image-jobs]
     resourceRules:
       - apiGroups: [""]
         apiVersions: ["v1"]
