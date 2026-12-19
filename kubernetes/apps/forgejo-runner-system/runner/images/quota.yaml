@@ -12,7 +12,8 @@ spec:
     requests.memory: 8Gi
     limits.memory: 12Gi
     requests.ephemeral-storage: 4Gi
-    limits.ephemeral-storage: 8Gi
+    # A finished pod may still be terminating as the next job starts.
+    limits.ephemeral-storage: 12Gi
     persistentvolumeclaims: "0"
     requests.storage: "0"
 ---

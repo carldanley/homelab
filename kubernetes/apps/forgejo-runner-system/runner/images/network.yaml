@@ -34,6 +34,22 @@ spec:
         - ports:
             - port: "3000"
               protocol: TCP
+    # Pinned base, Debian packages, language tools and GitHub release assets.
+    - toEntities: [world]
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+          serverNames:
+            - auth.docker.io
+            - registry-1.docker.io
+            - production.cloudfront.docker.com
+            - deb.debian.org
+            - static.rust-lang.org
+            - nodejs.org
+            - registry.npmjs.org
+            - github.com
+            - release-assets.githubusercontent.com
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
