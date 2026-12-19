@@ -4,13 +4,7 @@ kind: Kustomization
 resources:
   - ./access.yaml
   - ./admission.yaml
-  - ./externalsecret.yaml
   - ./network.yaml
-  - ./quota.yaml
-  - ./deployment.yaml
-configMapGenerator:
-  - name: forgejo-runner-config
-    namespace: forgejo-runner-system
-    files:
-      - runner.yaml
-      - job.yaml
+  - ./build
+  - ./images
+  - ./registry.yaml

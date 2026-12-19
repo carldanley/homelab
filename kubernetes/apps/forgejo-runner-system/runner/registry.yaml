@@ -1,0 +1,20 @@
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: forgejo-registry-pull
+  namespace: forgejo-image-jobs
+spec:
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: onepassword
+  target:
+    name: forgejo-registry-pull
+    template:
+      type: kubernetes.io/dockerconfigjson
+      data:
+        .dockerconfigjson: >-
+          {"auths":{"git2.${DOMAIN_7}":{"auth":"{{ printf "%s:%s" .REGISTRY_USERNAME .REGISTRY_TOKEN | b64enc }}"}}}
+  dataFrom:
+    - extract:
+        key: forgejo-registry-pull

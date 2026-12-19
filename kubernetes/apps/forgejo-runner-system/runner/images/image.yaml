@@ -1,0 +1,60 @@
+# Assemble and publish OCI layers as a regular user. No daemon or host sockets.
+serviceAccountName: build
+automountServiceAccountToken: false
+enableServiceLinks: false
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values: [w02, w03]
+initContainers:
+  - name: crane
+    image: gcr.io/go-containerregistry/crane:debug@sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+    command: ["/busybox/cp", "/ko-app/crane", "/tools/crane"]
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: [ALL]
+    volumeMounts:
+      - name: tools
+        mountPath: /tools
+containers:
+  - name: main
+    image: docker.io/library/node:24-bookworm@sha256:4263982f73a031278ff65ad6b3ddcc9d1c636d841d09cc827b291030995dec3b
+    volumeMounts:
+      - name: tools
+        mountPath: /usr/local/bin/crane
+        subPath: crane
+        readOnly: true
+    env:
+      - name: HOME
+        value: /shared/home
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: [ALL]
+    resources:
+      requests:
+        cpu: "1"
+        memory: 1Gi
+        ephemeral-storage: 1Gi
+      limits:
+        memory: 4Gi
+        ephemeral-storage: 4Gi
+volumes:
+  - name: tools
+    emptyDir:
+      sizeLimit: 64Mi
+  - name: shared
+    emptyDir:
+      sizeLimit: 2Gi
