@@ -17,13 +17,14 @@
     },
     {
       customType: "regex",
-      description: "Update paired tags and digests for private images",
-      managerFilePatterns: [
-        "/(^|/)kubernetes/.+\\.ya?ml$/",
-      ],
+      description: "Update tags and digests for Flux-substituted private images",
+      managerFilePatterns: ["/^kubernetes/apps/uxi/ptr/.+\\.ya?ml$/"],
       matchStrings: [
-        "# renovate-release: depName=(?<depName>git\\.\\$\\{DOMAIN_7\\}/\\S+)\\r?\\n[ \\t]+[A-Z0-9_]+_VERSION: (?<currentValue>\\S+)\\r?\\n[ \\t]+[A-Z0-9_]+_DIGEST: (?<currentDigest>sha256:[a-f0-9]+)",
+        "image:\\s+git\\.\\$\\{DOMAIN_7\\}/(?<depName>unbound-xi/server-[a-z0-9-]+):(?<currentValue>v[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})",
       ],
+      depTypeTemplate: "private-registry",
+      // The workflow supplies the real URL. Never query Docker Hub by default.
+      registryUrlTemplate: "https://registry.invalid",
       datasourceTemplate: "docker",
       versioningTemplate: "semver",
     },

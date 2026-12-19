@@ -9,6 +9,6 @@ password: {{ ghcrSecretPath }}/ghcr-token
 ---
 apiVersion: v1alpha1
 kind: RegistryAuthConfig
-name: git.${DOMAIN_7}
+name: "git.{% raw %}{{ op://homelab kubernetes/domains/domain-7 }}{% endraw %}"
 username: {{ giteaSecretPath }}/REGISTRY_USERNAME
 password: {{ giteaSecretPath }}/REGISTRY_TOKEN

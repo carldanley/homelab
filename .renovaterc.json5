@@ -21,9 +21,20 @@
   ],
   packageRules: [
     {
+      // The Kubernetes manager truncates the substituted image to "git".
+      matchManagers: ["kubernetes"],
+      matchFileNames: ["kubernetes/apps/uxi/ptr/**"],
+      matchDatasources: ["docker"],
+      matchDepNames: ["git"],
+      enabled: false,
+    },
+    {
       description: "Group UnboundXI service image updates for coordinated review and deployment",
       matchDatasources: ["docker"],
-      matchPackageNames: ["/^git\\.\\$\\{DOMAIN_7\\}/unbound-xi/server-(api|gateway|state|worker|social)$/"],
+      matchDepTypes: ["private-registry"],
+      sourceUrl: "",
+      fetchChangeLogs: "off",
+      prBodyTemplate: "{{#each upgrades}}- `{{{depName}}}` {{currentValue}} → {{newValue}} ({{currentDigestShort}} → {{newDigestShort}})\n{{/each}}",
       versioning: "semver",
       pinDigests: true,
       groupName: "unbound-xi server",

@@ -23,3 +23,8 @@ spec:
     name: flux-system
     namespace: flux-system
   targetNamespace: uxi-ptr
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: domains-secret
+        optional: false

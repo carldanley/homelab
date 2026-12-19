@@ -13,7 +13,7 @@ spec:
       clusterPath: ./kubernetes/flux/cluster
       maxDiffConcurrency: 1
       prComments: true
-      publicUrl: https://konflate.${DOMAIN_7}
+      # Omit the review URL from public PR comments and commit statuses.
       refreshInterval: "0"
       repo: github://carldanley/homelab
       statusChecks: true

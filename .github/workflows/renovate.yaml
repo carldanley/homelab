@@ -63,18 +63,26 @@ jobs:
           persist-credentials: false
           token: ${{ steps.app-token.outputs.token }}
 
+      - name: Check private registry configuration
+        env:
+          REGISTRY_HOST: ${{ secrets.RENOVATE_GITEA_HOST }}
+        run: test -n "$REGISTRY_HOST"
+
       - name: Renovate
         uses: renovatebot/github-action@cd01a7e29b5091242878d716318b19d554f7ee30 # v48.0.3
         env:
-          LOG_LEVEL: ${{ inputs.logLevel || 'debug' }}
+          LOG_LEVEL: ${{ inputs.logLevel || 'info' }}
           RENOVATE_AUTODISCOVER: true
           RENOVATE_AUTODISCOVER_FILTER: ${{ github.repository }}
           RENOVATE_DRY_RUN: ${{ inputs.dryRun }}
           RENOVATE_INTERNAL_CHECKS_FILTER: strict
           RENOVATE_PLATFORM: github
           RENOVATE_PLATFORM_COMMIT: true
+          # Keep the lookup URL out of dependency names, branches, and PRs.
+          RENOVATE_CONFIG: >-
+            {"packageRules":[{"matchDepTypes":["private-registry"],"registryUrls":["https://${{ secrets.RENOVATE_GITEA_HOST }}"]}]}
           RENOVATE_HOST_RULES: >-
-            [{"matchHost":"ghcr.io","hostType":"docker","username":"carldanley","password":"${{ secrets.RENOVATE_GHCR_TOKEN }}"},{"matchHost":"git.${DOMAIN_7}","hostType":"docker","username":"${{ secrets.RENOVATE_GITEA_USERNAME }}","password":"${{ secrets.RENOVATE_GITEA_TOKEN }}"}]
+            [{"matchHost":"ghcr.io","hostType":"docker","username":"carldanley","password":"${{ secrets.RENOVATE_GHCR_TOKEN }}"},{"matchHost":"${{ secrets.RENOVATE_GITEA_HOST }}","hostType":"docker","username":"${{ secrets.RENOVATE_GITEA_USERNAME }}","password":"${{ secrets.RENOVATE_GITEA_TOKEN }}"}]
         with:
           token: ${{ steps.app-token.outputs.token }}
           renovate-version: ${{ inputs.version || 'latest' }}
