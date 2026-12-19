@@ -1,0 +1,50 @@
+---
+# No dependency on the app pod, its volumes, the backup credential or the NAS.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: forgejo-backup-watchdog
+spec:
+  schedule: "20-59/3 7 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 90
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 60
+      template:
+        spec:
+          restartPolicy: Never
+          serviceAccountName: forgejo-backup
+          automountServiceAccountToken: true
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: watchdog
+              image: ghcr.io/cloudnative-pg/postgresql:17.6-bookworm@sha256:3099c2dc4f7f23e62abf370bb9d693e81685244fe5479329cedebb51d2af2e6b
+              command: ["/usr/bin/python3", "-Bu", "/scripts/backup.py", "watchdog"]
+              volumeMounts:
+                - {name: scripts, mountPath: /scripts, readOnly: true}
+              securityContext:
+                readOnlyRootFilesystem: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 96Mi
+          volumes:
+            - name: scripts
+              configMap:
+                name: forgejo-backup-script

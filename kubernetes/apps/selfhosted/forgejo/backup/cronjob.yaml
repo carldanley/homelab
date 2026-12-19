@@ -1,0 +1,123 @@
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: forgejo-backup
+spec:
+  # The 07:17 UTC run takes a second, quiesced copy after warming the repository.
+  schedule: "17 1-22/3 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: forgejo-backup
+        spec:
+          restartPolicy: Never
+          serviceAccountName: forgejo-backup
+          automountServiceAccountToken: true
+          enableServiceLinks: false
+          terminationGracePeriodSeconds: 30
+          # Keep both RWO mounts on Forgejo's node. Never change their fsGroup.
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/instance: forgejo
+                  topologyKey: kubernetes.io/hostname
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: ghcr.io/cloudnative-pg/postgresql:17.6-bookworm@sha256:3099c2dc4f7f23e62abf370bb9d693e81685244fe5479329cedebb51d2af2e6b
+              command: ["/usr/bin/python3", "-Bu", "/scripts/backup.py", "backup"]
+              env:
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: forgejo-init-db
+                      key: INIT_POSTGRES_PASS
+                - name: PGHOST
+                  value: postgres-rw.databases.svc.cluster.local
+                - name: PGUSER
+                  value: forgejo
+                - name: PGDATABASE
+                  value: forgejo
+                - name: PGSSLMODE
+                  value: require
+                - name: PGCONNECT_TIMEOUT
+                  value: "5"
+                - name: PGOPTIONS
+                  value: "-c default_transaction_read_only=on"
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  cpu: "2"
+                  memory: 2Gi
+              securityContext:
+                readOnlyRootFilesystem: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - {name: scripts, mountPath: /scripts, readOnly: true}
+                - {name: tools, mountPath: /tools, readOnly: true}
+                - {name: repository-password, mountPath: /credentials, readOnly: true}
+                - {name: truenas, mountPath: /backups}
+                - {name: scratch, mountPath: /tmp}
+                - {name: stage, mountPath: /source}
+                - {name: config, mountPath: /source/app.ini, subPath: app.ini, readOnly: true}
+                - {name: data, mountPath: /source/data, readOnly: true}
+                - {name: packages, mountPath: /source/packages, readOnly: true}
+          volumes:
+            - name: scripts
+              configMap:
+                name: forgejo-backup-script
+            # Same Kopia binary as the cluster's Kopiur mover.
+            - name: tools
+              image:
+                reference: ghcr.io/home-operations/kopiur-mover@sha256:58f40e23fe4318a303ac5bab10fb46b65471d8f804ad0f3e012b469b1f0cdee5
+                pullPolicy: IfNotPresent
+            - name: repository-password
+              secret:
+                secretName: forgejo-backup
+            - name: truenas
+              nfs:
+                server: 10.40.1.40
+                path: /mnt/zpool/forgejo-backups
+            - name: scratch
+              emptyDir:
+                medium: Memory
+                sizeLimit: 768Mi
+            - name: stage
+              emptyDir:
+                medium: Memory
+                sizeLimit: 512Mi
+            - name: config
+              secret:
+                secretName: forgejo-secret
+                items:
+                  - key: app.ini
+                    path: app.ini
+            - name: data
+              persistentVolumeClaim:
+                claimName: forgejo
+                readOnly: true
+            - name: packages
+              persistentVolumeClaim:
+                claimName: forgejo-packages
+                readOnly: true
