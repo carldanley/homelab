@@ -1,0 +1,45 @@
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: forgejo
+  annotations:
+    gatus.home-operations.com/endpoint: |-
+      url: https://git2.${DOMAIN_7}/user/login
+spec:
+  hostnames:
+    - "git2.${DOMAIN_7}"
+  parentRefs:
+    - name: external
+      namespace: kube-system
+      sectionName: domain-7-subdomain-https
+    - name: internal
+      namespace: kube-system
+      sectionName: domain-7-subdomain-https
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /metrics
+        - path:
+            type: PathPrefix
+            value: /api/healthz
+        - path:
+            type: PathPrefix
+            value: /install
+        - path:
+            type: PathPrefix
+            value: /user/sign_up
+        - path:
+            type: PathPrefix
+            value: /user/forgot_password
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: /user/login
+            statusCode: 302
+    - backendRefs:
+        - name: forgejo
+          port: 3000

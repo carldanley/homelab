@@ -7,6 +7,7 @@ components:
   - ../../components/common
 resources:
   - ./docmost/ks.yaml
+  - ./forgejo/ks.yaml
   - ./framehub/ks.yaml
   - ./gitea/ks.yaml
   - ./tandoor/ks.yaml
