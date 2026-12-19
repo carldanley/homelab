@@ -38,7 +38,7 @@ initContainers:
         mountPath: /tools
 containers:
   - name: main
-    image: docker.io/library/rust:1.99.1@sha256:8a4e90c7946b74626488b1446f712c0fe0ed1a596cbd3d871684bc9c5433ae07
+    image: docker.io/library/rust:1.100.1@sha256:a3425cc9e3be1e8aca3742fa9d3e149779c8c53f444da067f6747d5d0d6af882
     volumeMounts:
       - name: tools
         mountPath: /usr/local/bin/node
