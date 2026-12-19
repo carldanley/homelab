@@ -1,0 +1,8 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./namespaces.yaml
+  # Provision substitution values before the runner reconciles.
+  - ./settings.yaml
+  - ./ks.yaml

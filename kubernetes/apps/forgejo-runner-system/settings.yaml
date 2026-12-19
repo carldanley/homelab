@@ -1,0 +1,22 @@
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: forgejo-runner-settings
+  namespace: forgejo-runner-system
+spec:
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: onepassword
+  target:
+    name: forgejo-runner-settings
+    template:
+      data:
+        FORGEJO_BUILD_IDENTITY: "{{ .FORGEJO_BUILD_IDENTITY }}"
+        FORGEJO_BUILD_LABEL: "{{ .FORGEJO_BUILD_LABEL }}"
+        FORGEJO_BUILD_IMAGE: "{{ .FORGEJO_BUILD_IMAGE }}"
+        FORGEJO_PUBLISH_IDENTITY: "{{ .FORGEJO_PUBLISH_IDENTITY }}"
+        FORGEJO_PUBLISH_LABEL: "{{ .FORGEJO_PUBLISH_LABEL }}"
+  dataFrom:
+    - extract:
+        key: forgejo-runner-settings

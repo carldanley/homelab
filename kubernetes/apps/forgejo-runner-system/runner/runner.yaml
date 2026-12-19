@@ -1,0 +1,26 @@
+log:
+  level: info
+runner:
+  capacity: 1
+  timeout: 75m
+  shutdown_timeout: 90s
+  labels:
+    - ${FORGEJO_BUILD_LABEL}:k8s:///config/job.yaml
+plugins:
+  k8s:
+    address: unix:///socket/runner.sock
+    options:
+      namespace: forgejo-jobs
+      poll_timeout: 5m
+      services_mode: sidecar
+container:
+  docker_host: "-"
+  privileged: false
+  workdir_parent: shared/workdir
+host:
+  workdir_parent: /data/act
+cache:
+  enabled: true
+  dir: /data/cache
+  port: 8088
+  proxy_port: 8089
