@@ -57,7 +57,7 @@ initContainers:
       periodSeconds: 2
       failureThreshold: 45
   - name: broker
-    image: docker.io/library/nats:2.11-alpine@sha256:e4bf19f15fd3218814a4e3c9e0064e1334bd8aa20d5984b9f1a0afd084f8cc00
+    image: docker.io/library/nats:2.15-alpine@sha256:fa092d225d8f01cf6a2e8dd0cb51f2dc9457a4cabc47996c18eb1c0bd79aa523
     restartPolicy: Always
     command: ["nats-server"]
     args: ["-a", "127.0.0.1", "-p", "4222"]
