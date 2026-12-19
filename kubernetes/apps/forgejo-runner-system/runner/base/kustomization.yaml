@@ -4,3 +4,4 @@ kind: Kustomization
 resources:
   - ./access.yaml
   - ./deployment.yaml
+  - ./registry.yaml

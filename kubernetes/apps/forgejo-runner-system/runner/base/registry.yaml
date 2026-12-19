@@ -3,7 +3,7 @@ apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: forgejo-registry-pull
-  namespace: forgejo-image-jobs
+  namespace: forgejo-jobs
 spec:
   secretStoreRef:
     kind: ClusterSecretStore

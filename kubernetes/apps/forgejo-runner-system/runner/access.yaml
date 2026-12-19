@@ -47,6 +47,8 @@ metadata:
   name: build
   namespace: forgejo-jobs
 automountServiceAccountToken: false
+imagePullSecrets:
+  - name: forgejo-registry-pull
 ---
 apiVersion: v1
 kind: ServiceAccount

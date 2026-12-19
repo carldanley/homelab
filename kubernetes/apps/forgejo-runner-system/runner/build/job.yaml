@@ -24,26 +24,9 @@ topologySpreadConstraints:
     labelSelector:
       matchLabels:
         app.kubernetes.io/managed-by: forgejo-runner
-initContainers:
-  # Provide Node for JavaScript actions.
-  - name: node
-    image: docker.io/library/node:24-bookworm@sha256:4263982f73a031278ff65ad6b3ddcc9d1c636d841d09cc827b291030995dec3b
-    command: ["cp", "/usr/local/bin/node", "/tools/node"]
-    securityContext:
-      allowPrivilegeEscalation: false
-      capabilities:
-        drop: [ALL]
-    volumeMounts:
-      - name: tools
-        mountPath: /tools
 containers:
   - name: main
-    image: docker.io/library/rust:1.99.1@sha256:8a4e90c7946b74626488b1446f712c0fe0ed1a596cbd3d871684bc9c5433ae07
-    volumeMounts:
-      - name: tools
-        mountPath: /usr/local/bin/node
-        subPath: node
-        readOnly: true
+    image: git2.${DOMAIN_7}/${FORGEJO_BUILD_IMAGE}
     env:
       - name: HOME
         value: /shared/home
@@ -66,9 +49,6 @@ containers:
         memory: 20Gi
         ephemeral-storage: 10Gi
 volumes:
-  - name: tools
-    emptyDir:
-      sizeLimit: 256Mi
   - name: shared
     ephemeral:
       volumeClaimTemplate:

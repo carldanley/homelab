@@ -7,4 +7,3 @@ resources:
   - ./network.yaml
   - ./build
   - ./images
-  - ./registry.yaml

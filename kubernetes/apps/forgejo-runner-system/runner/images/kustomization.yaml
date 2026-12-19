@@ -14,7 +14,7 @@ configMapGenerator:
       - image.yaml
 patches:
   - target:
-      kind: Role
+      namespace: forgejo-jobs
     patch: |-
       - op: replace
         path: /metadata/namespace
