@@ -1,0 +1,106 @@
+# The plugin executes all steps in the main container of one short-lived Job.
+serviceAccountName: build
+automountServiceAccountToken: false
+enableServiceLinks: false
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values: [w02, w03]
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector:
+      matchLabels:
+        app.kubernetes.io/managed-by: forgejo-runner
+# Both services are disposable and listen only on the job's loopback.
+initContainers:
+  - name: database
+    image: docker.io/library/postgres:17-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
+    restartPolicy: Always
+    args: ["postgres", "-c", "listen_addresses=127.0.0.1"]
+    env:
+      - name: PGDATA
+        value: /tmp/pgdata
+      - name: POSTGRES_DB
+        value: ci
+      - name: POSTGRES_USER
+        value: ci
+      - name: POSTGRES_HOST_AUTH_METHOD
+        value: trust
+    securityContext: &restricted
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: [ALL]
+    resources:
+      requests:
+        cpu: 250m
+        memory: 1Gi
+        ephemeral-storage: 2Gi
+      limits:
+        memory: 1536Mi
+        ephemeral-storage: 5Gi
+    startupProbe:
+      exec:
+        command: ["pg_isready", "-h", "127.0.0.1", "-U", "ci", "-d", "ci"]
+      periodSeconds: 2
+      failureThreshold: 45
+  - name: broker
+    image: docker.io/library/nats:2.11-alpine@sha256:e4bf19f15fd3218814a4e3c9e0064e1334bd8aa20d5984b9f1a0afd084f8cc00
+    restartPolicy: Always
+    command: ["nats-server"]
+    args: ["-a", "127.0.0.1", "-p", "4222"]
+    securityContext: *restricted
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+        ephemeral-storage: 128Mi
+      limits:
+        memory: 512Mi
+        ephemeral-storage: 512Mi
+containers:
+  - name: main
+    image: git2.${DOMAIN_7}/${FORGEJO_BUILD_IMAGE}
+    env:
+      - name: HOME
+        value: /shared/home
+      - name: CARGO_HOME
+        value: /shared/cargo
+      - name: CARGO_BUILD_JOBS
+        value: "8"
+      - name: CARGO_INCREMENTAL
+        value: "0"
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: [ALL]
+    resources:
+      requests:
+        cpu: "4"
+        memory: 14Gi
+        ephemeral-storage: 2Gi
+      limits:
+        memory: 18Gi
+        ephemeral-storage: 10Gi
+volumes:
+  - name: shared
+    ephemeral:
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          storageClassName: openebs-hostpath
+          resources:
+            requests:
+              storage: 64Gi

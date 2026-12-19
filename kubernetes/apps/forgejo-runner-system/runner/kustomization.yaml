@@ -6,4 +6,5 @@ resources:
   - ./admission.yaml
   - ./network.yaml
   - ./build
+  - ./extended
   - ./images

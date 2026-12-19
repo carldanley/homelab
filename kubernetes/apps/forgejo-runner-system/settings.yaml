@@ -17,6 +17,8 @@ spec:
         FORGEJO_BUILD_IMAGE: "{{ .FORGEJO_BUILD_IMAGE }}"
         FORGEJO_PUBLISH_IDENTITY: "{{ .FORGEJO_PUBLISH_IDENTITY }}"
         FORGEJO_PUBLISH_LABEL: "{{ .FORGEJO_PUBLISH_LABEL }}"
+        FORGEJO_EXTENDED_IDENTITY: "{{ .FORGEJO_EXTENDED_IDENTITY }}"
+        FORGEJO_EXTENDED_LABEL: "{{ .FORGEJO_EXTENDED_LABEL }}"
   dataFrom:
     - extract:
         key: forgejo-runner-settings

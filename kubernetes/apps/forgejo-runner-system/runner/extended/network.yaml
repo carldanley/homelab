@@ -1,0 +1,41 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: extended-builds
+  namespace: forgejo-jobs
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/component: extended
+  egressDeny:
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": forgejo-runner-system
+            "k8s:app.kubernetes.io/name": forgejo-runner
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": forgejo-runner-system
+            "k8s:app.kubernetes.io/name": forgejo-runner-extended
+      toPorts:
+        - ports:
+            - port: "8089"
+              protocol: TCP
+    # Private package downloads through the internal gateway.
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": selfhosted
+            "k8s:app.kubernetes.io/name": gitea
+            "k8s:app.kubernetes.io/instance": gitea
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+    - toEntities: [world]
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+          serverNames:
+            - registry.npmjs.org
