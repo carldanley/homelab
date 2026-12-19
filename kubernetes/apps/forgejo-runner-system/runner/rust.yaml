@@ -1,0 +1,80 @@
+# The plugin executes all steps in the main container of one short-lived Job.
+serviceAccountName: build
+automountServiceAccountToken: false
+enableServiceLinks: false
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values: [w02, w03]
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector:
+      matchLabels:
+        app.kubernetes.io/managed-by: forgejo-runner
+initContainers:
+  # JavaScript actions need Node. Keep the stock Rust image for the pilot.
+  - name: node
+    image: docker.io/library/node:24-bookworm@sha256:4263982f73a031278ff65ad6b3ddcc9d1c636d841d09cc827b291030995dec3b
+    command: ["cp", "/usr/local/bin/node", "/tools/node"]
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: [ALL]
+    volumeMounts:
+      - name: tools
+        mountPath: /tools
+containers:
+  - name: main
+    image: docker.io/library/rust:1.99.1@sha256:8a4e90c7946b74626488b1446f712c0fe0ed1a596cbd3d871684bc9c5433ae07
+    volumeMounts:
+      - name: tools
+        mountPath: /usr/local/bin/node
+        subPath: node
+        readOnly: true
+    env:
+      - name: HOME
+        value: /shared/home
+      - name: CARGO_HOME
+        value: /shared/cargo
+      - name: CARGO_BUILD_JOBS
+        value: "6"
+      - name: CARGO_INCREMENTAL
+        value: "0"
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: [ALL]
+    resources:
+      requests:
+        cpu: "4"
+        memory: 16Gi
+        ephemeral-storage: 2Gi
+      limits:
+        memory: 20Gi
+        ephemeral-storage: 10Gi
+volumes:
+  - name: tools
+    emptyDir:
+      sizeLimit: 256Mi
+  - name: shared
+    ephemeral:
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          storageClassName: openebs-hostpath
+          resources:
+            requests:
+              storage: 64Gi

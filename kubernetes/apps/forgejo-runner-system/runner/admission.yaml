@@ -1,0 +1,48 @@
+---
+# Workload creation normally implies access to any Secret in that namespace.
+# Only admit credential-free builds, even if a shared secret is reflected here.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: forgejo-job-isolation
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: forgejo-jobs
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods", "pods/ephemeralcontainers"]
+  validations:
+    - expression: >-
+        object.spec.serviceAccountName == 'build' &&
+        has(object.spec.automountServiceAccountToken) &&
+        !object.spec.automountServiceAccountToken
+      message: Builds require the unprivileged build identity without an API token.
+    - expression: >-
+        !has(object.spec.volumes) || object.spec.volumes.all(v,
+          has(v.emptyDir) ||
+          (has(v.ephemeral) &&
+            v.ephemeral.volumeClaimTemplate.spec.storageClassName == 'openebs-hostpath' &&
+            !has(v.ephemeral.volumeClaimTemplate.spec.dataSource) &&
+            !has(v.ephemeral.volumeClaimTemplate.spec.dataSourceRef) &&
+            !has(v.ephemeral.volumeClaimTemplate.spec.volumeName)))
+      message: Only scratch space and fresh OpenEBS workspaces are allowed.
+    - expression: >-
+        !has(object.spec.ephemeralContainers) &&
+        (!has(object.spec.initContainers) || object.spec.initContainers.all(c,
+          !has(c.envFrom) && (!has(c.env) || c.env.all(e, !has(e.valueFrom))))) &&
+        object.spec.containers.all(c,
+          !has(c.envFrom) && (!has(c.env) || c.env.all(e, !has(e.valueFrom))))
+      message: Build containers cannot import cluster credentials.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: forgejo-job-isolation
+spec:
+  policyName: forgejo-job-isolation
+  validationActions: [Deny]

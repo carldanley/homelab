@@ -1,0 +1,80 @@
+---
+# No inbound access to builds. Only the runner's cache proxy accepts job traffic.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: runner-ingress
+  namespace: forgejo-runner-system
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: forgejo-jobs
+      ports:
+        - port: 8089
+          protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: builds
+  namespace: forgejo-jobs
+spec:
+  endpointSelector: {}
+  egressDeny:
+    - toCIDR:
+        - 10.0.0.0/8
+        - 172.16.0.0/12
+        - 192.168.0.0/16
+        - 169.254.0.0/16
+        - 100.64.0.0/10
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": kube-system
+            "k8s:k8s-app": kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": forgejo-runner-system
+            "k8s:app.kubernetes.io/name": forgejo-runner
+      toPorts:
+        - ports:
+            - port: "8089"
+              protocol: TCP
+    # Cilium's internal Gateway enforces egress to the resolved backend.
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": selfhosted
+            "k8s:app.kubernetes.io/name": forgejo
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+    - toEntities: [world]
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+          serverNames:
+            - static.rust-lang.org
+            - index.crates.io
+            - static.crates.io
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-build-ingress
+  namespace: forgejo-jobs
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
