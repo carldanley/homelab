@@ -6,4 +6,5 @@ resources:
   - ./helmrelease.yaml
   - ./prometheusrule.yaml
   - ./pvc.yaml
+  - ./service.yaml
   - ./servicemonitor.yaml

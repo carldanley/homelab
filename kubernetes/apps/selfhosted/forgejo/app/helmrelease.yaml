@@ -40,6 +40,12 @@ spec:
               - |
                 umask 077
                 mkdir -p "$HOME" "$GITEA_CUSTOM" "$GITEA_TEMP"
+                mkdir -p /var/lib/gitea/ssh
+                key=/var/lib/gitea/ssh/forgejo.ed25519
+                if [ ! -e "$key" ]; then
+                  ssh-keygen -q -t ed25519 -N "" -C forgejo -f "$key"
+                fi
+                test -s "$key" && test -s "$key.pub" || exit 1
                 forgejo migrate --config /etc/forgejo/app.ini
                 users="$(forgejo admin user list --config /etc/forgejo/app.ini)"
                 # Bootstrap an empty database only. Never reset an existing password.
