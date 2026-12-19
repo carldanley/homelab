@@ -27,7 +27,7 @@ topologySpreadConstraints:
 # Both services are disposable and listen only on the job's loopback.
 initContainers:
   - name: database
-    image: docker.io/library/postgres:17-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
+    image: docker.io/library/postgres:19-bookworm@sha256:4883da92f5782327992f60b6ce96c4f20040c73bad8486cf8c40f9ed4c0b578b
     restartPolicy: Always
     args: ["postgres", "-c", "listen_addresses=127.0.0.1"]
     env:
