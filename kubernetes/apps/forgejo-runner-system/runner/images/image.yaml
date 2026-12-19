@@ -47,14 +47,14 @@ containers:
       requests:
         cpu: "1"
         memory: 1Gi
-        ephemeral-storage: 1Gi
+        ephemeral-storage: 2Gi
       limits:
         memory: 4Gi
-        ephemeral-storage: 4Gi
+        ephemeral-storage: 6Gi
 volumes:
   - name: tools
     emptyDir:
       sizeLimit: 64Mi
   - name: shared
     emptyDir:
-      sizeLimit: 2Gi
+      sizeLimit: 4Gi
