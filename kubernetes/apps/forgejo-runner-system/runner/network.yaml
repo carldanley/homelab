@@ -54,7 +54,7 @@ spec:
     # Cilium's internal Gateway enforces egress to the resolved backend.
     - toEndpoints:
         - matchLabels:
-            "k8s:io.kubernetes.pod.namespace": selfhosted
+            "k8s:io.kubernetes.pod.namespace": forgejo-system
             "k8s:app.kubernetes.io/name": forgejo
       toPorts:
         - ports:
