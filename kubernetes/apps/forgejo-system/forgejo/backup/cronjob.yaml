@@ -41,7 +41,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: backup
-              image: ghcr.io/cloudnative-pg/postgresql:17.6-bookworm@sha256:3099c2dc4f7f23e62abf370bb9d693e81685244fe5479329cedebb51d2af2e6b
+              image: ghcr.io/cloudnative-pg/postgresql:17.6-bookworm@sha256:f785551be35036d65a0f1ebe71995022d261a829391fc2f14222ca19795d7c20
               command: ["/usr/bin/python3", "-Bu", "/scripts/backup.py", "backup"]
               env:
                 - name: PGPASSWORD
