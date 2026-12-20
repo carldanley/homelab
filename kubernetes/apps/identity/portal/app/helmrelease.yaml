@@ -15,17 +15,30 @@ spec:
         replicas: 1
         strategy: Recreate
         annotations:
-          secret.reloader.stakater.com/reload: "{{ .Release.Name }}-config"
+          secret.reloader.stakater.com/reload: "{{ .Release.Name }}-config,{{ .Release.Name }}-oauth"
         containers:
           app:
             image:
               repository: git2.${DOMAIN_7}/${PORTAL_IMAGE_REPOSITORY}
-              tag: v0.1.0-preview.1@sha256:16f8291b24f7f9de1c55e14a05abeb41706a7d8158c771eeda161201b91e18a3
+              tag: v0.2.0-preview.1@sha256:70ea1d0b55a3042bda75813213cd6c8e4e0a4bb1dbcb86444756666b731a98df
               pullPolicy: IfNotPresent
-            # Keep the loopback listener for port-forwarding. Node HTTP probes cannot reach it.
             args:
               - -config
-              - /etc/portal/config.json
+              - /etc/portal/policy/config.json
+            env:
+              PORTAL_ORIGIN: "https://auth2.${DOMAIN_7}"
+            probes:
+              readiness: &health
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: &port 7417
+                  periodSeconds: 10
+                  timeoutSeconds: 3
+                  failureThreshold: 3
+              liveness: *health
             resources:
               requests:
                 cpu: 10m
@@ -43,6 +56,10 @@ spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
       hostUsers: false
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
       imagePullSecrets:
         - name: portal-registry-pull
       securityContext:
@@ -53,6 +70,26 @@ spec:
         seccompProfile:
           type: RuntimeDefault
 
+    service:
+      app:
+        controller: app
+        ports:
+          http:
+            port: *port
+
+    route:
+      internal:
+        hostnames:
+          - "auth2.${DOMAIN_7}"
+        parentRefs:
+          - name: internal
+            namespace: kube-system
+            sectionName: domain-7-subdomain-https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *port
+
     persistence:
       config:
         type: secret
@@ -62,5 +99,12 @@ spec:
           - key: config.json
             path: config.json
         globalMounts:
-          - path: /etc/portal
+          - path: /etc/portal/policy
+            readOnly: true
+      oauth:
+        type: secret
+        name: "{{ .Release.Name }}-oauth"
+        defaultMode: 0440
+        globalMounts:
+          - path: /etc/portal/oauth
             readOnly: true

@@ -13,6 +13,7 @@ spec:
       data:
         PORTAL_IMAGE_REPOSITORY: "{{ .PORTAL_IMAGE_REPOSITORY }}"
         PORTAL_PULL_IDENTITY: "{{ .PORTAL_PULL_IDENTITY }}"
+        PORTAL_PROVIDER_HOST: "{{ .PORTAL_PROVIDER_HOST }}"
   dataFrom:
     - extract:
         key: portal-settings
