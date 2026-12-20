@@ -1,0 +1,66 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: portal
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  values:
+    controllers:
+      app:
+        replicas: 1
+        strategy: Recreate
+        annotations:
+          secret.reloader.stakater.com/reload: "{{ .Release.Name }}-config"
+        containers:
+          app:
+            image:
+              repository: git2.${DOMAIN_7}/${PORTAL_IMAGE_REPOSITORY}
+              tag: v0.1.0-preview.1@sha256:16f8291b24f7f9de1c55e14a05abeb41706a7d8158c771eeda161201b91e18a3
+              pullPolicy: IfNotPresent
+            # Keep the loopback listener for port-forwarding. Node HTTP probes cannot reach it.
+            args:
+              - -config
+              - /etc/portal/config.json
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 64Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      hostUsers: false
+      imagePullSecrets:
+        - name: portal-registry-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+
+    persistence:
+      config:
+        type: secret
+        name: "{{ .Release.Name }}-config"
+        defaultMode: 0440
+        items:
+          - key: config.json
+            path: config.json
+        globalMounts:
+          - path: /etc/portal
+            readOnly: true

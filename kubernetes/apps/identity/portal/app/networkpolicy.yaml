@@ -1,0 +1,12 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: portal
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: portal
+  policyTypes:
+    - Ingress
+    - Egress

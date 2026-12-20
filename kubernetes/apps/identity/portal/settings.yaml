@@ -1,0 +1,18 @@
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: portal-settings
+spec:
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: onepassword
+  target:
+    name: portal-settings
+    template:
+      data:
+        PORTAL_IMAGE_REPOSITORY: "{{ .PORTAL_IMAGE_REPOSITORY }}"
+        PORTAL_PULL_IDENTITY: "{{ .PORTAL_PULL_IDENTITY }}"
+  dataFrom:
+    - extract:
+        key: portal-settings
