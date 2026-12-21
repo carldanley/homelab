@@ -20,7 +20,7 @@ spec:
           app:
             image:
               repository: git2.${DOMAIN_7}/${PORTAL_IMAGE_REPOSITORY}
-              tag: v0.2.0-preview.2@sha256:e82881fd1d486018fc00a39426cac31dd00c0b7d3e49b73df83cb1cffe0470ca
+              tag: v0.2.0-preview.3@sha256:6d85638383078ce32f24c61df2a3cbe454fcb06fde0bf81b79ded6f0a00913b2
               pullPolicy: IfNotPresent
             args:
               - -config
