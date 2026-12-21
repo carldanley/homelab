@@ -15,17 +15,24 @@ spec:
         replicas: 1
         strategy: Recreate
         annotations:
-          secret.reloader.stakater.com/reload: "{{ .Release.Name }}-config,{{ .Release.Name }}-oauth"
+          secret.reloader.stakater.com/reload: "{{ .Release.Name }}-config,{{ .Release.Name }}-oauth,{{ .Release.Name }}-sso,{{ .Release.Name }}-worker"
         containers:
           app:
-            image:
+            image: &image
               repository: git2.${DOMAIN_7}/${PORTAL_IMAGE_REPOSITORY}
-              tag: v0.2.0-preview.3@sha256:6d85638383078ce32f24c61df2a3cbe454fcb06fde0bf81b79ded6f0a00913b2
+              tag: v0.3.0-preview.1@sha256:49b95aef3b37cdfcb4fdfe0e5e1b69a0c004351003a6147977e3d2deaa7b3317
               pullPolicy: IfNotPresent
             args:
+              - -sso-service
+              - $(PORTAL_TARGET)
               - -config
               - /etc/portal/policy/config.json
             env:
+              PORTAL_TARGET: &target
+                valueFrom:
+                  secretKeyRef:
+                    name: "{{ .Release.Name }}-sso"
+                    key: client-id
               PORTAL_ORIGIN: "https://auth2.${DOMAIN_7}"
             probes:
               readiness: &health
@@ -45,12 +52,30 @@ spec:
                 memory: 32Mi
               limits:
                 memory: 64Mi
-            securityContext:
+            securityContext: &containerSecurity
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
               capabilities:
                 drop:
                   - ALL
+
+          worker:
+            image: *image
+            args:
+              - -worker
+              - -sso-service
+              - $(PORTAL_TARGET)
+              - -config
+              - /etc/portal/policy/config.json
+            env:
+              PORTAL_TARGET: *target
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 64Mi
+            securityContext: *containerSecurity
 
     defaultPodOptions:
       automountServiceAccountToken: false
@@ -105,6 +130,32 @@ spec:
         type: secret
         name: "{{ .Release.Name }}-oauth"
         defaultMode: 0440
+        advancedMounts:
+          app:
+            app:
+              - path: /etc/portal/oauth
+                readOnly: true
+      sso:
+        type: secret
+        name: "{{ .Release.Name }}-sso"
+        defaultMode: 0440
+        advancedMounts:
+          app:
+            app:
+              - path: /etc/portal/sso
+                readOnly: true
+      worker:
+        type: secret
+        name: "{{ .Release.Name }}-worker"
+        defaultMode: 0440
+        advancedMounts:
+          app:
+            worker:
+              - path: /etc/portal/worker
+                readOnly: true
+      socket:
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 1Mi
         globalMounts:
-          - path: /etc/portal/oauth
-            readOnly: true
+          - path: /run/portal
