@@ -1,0 +1,13 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: portal
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: portal
+  podMetricsEndpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s

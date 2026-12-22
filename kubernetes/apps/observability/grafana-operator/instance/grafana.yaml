@@ -18,7 +18,7 @@ spec:
       login_maximum_lifetime_duration: 8h
     auth.generic_oauth:
       allow_assign_grafana_admin: "false"
-      allow_sign_up: "true"
+      allow_sign_up: "false"
       api_url: "https://auth2.${DOMAIN_7}/userinfo"
       auth_style: InHeader
       auth_url: "https://auth2.${DOMAIN_7}/authorize"

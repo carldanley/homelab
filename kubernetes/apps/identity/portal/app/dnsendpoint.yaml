@@ -12,3 +12,17 @@ spec:
       recordType: CNAME
       targets:
         - "internal.${DOMAIN_7}"
+---
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: portal-external
+  labels:
+    dns.homelab/external: "true"
+spec:
+  endpoints:
+    - dnsName: "auth2.${DOMAIN_7}"
+      recordTTL: 60
+      recordType: CNAME
+      targets:
+        - "external.${DOMAIN_7}"

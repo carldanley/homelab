@@ -20,7 +20,7 @@ spec:
           app:
             image: &image
               repository: git2.${DOMAIN_7}/${PORTAL_IMAGE_REPOSITORY}
-              tag: v0.4.0-preview.1@sha256:db9450322c3616381f14c7b027e4f96c38fc67265ef583658676033aec18b2f2
+              tag: v0.4.0-preview.2@sha256:12f7dcfd607236d669bfd1b20de68467befa08c5602fe71f05ec28109dd9072b
               pullPolicy: IfNotPresent
             args:
               - -sso-service
@@ -66,6 +66,10 @@ spec:
 
           worker:
             image: *image
+            ports:
+              - name: metrics
+                containerPort: 7418
+                protocol: TCP
             args:
               - -worker
               - -sso-service
@@ -156,6 +160,8 @@ spec:
         items:
           - key: client-secret
             path: client-secret
+          - key: allowed-subject
+            path: allowed-subject
         advancedMounts:
           app:
             app:

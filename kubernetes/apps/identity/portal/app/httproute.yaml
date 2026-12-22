@@ -1,0 +1,47 @@
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: portal-external
+spec:
+  hostnames:
+    - "auth2.${DOMAIN_7}"
+  parentRefs:
+    - name: external
+      namespace: kube-system
+      sectionName: domain-7-subdomain-https
+  # Only browser requests use the external gateway. The in-cluster clients
+  # use the existing internal route for discovery, keys and token exchange.
+  rules:
+    - matches:
+        - path:
+            type: Exact
+            value: /
+          method: GET
+        - path:
+            type: PathPrefix
+            value: /assets
+          method: GET
+        - path:
+            type: PathPrefix
+            value: /open
+          method: GET
+        - path:
+            type: Exact
+            value: /login/discord
+          method: POST
+        - path:
+            type: Exact
+            value: /oauth/discord/callback
+          method: GET
+        - path:
+            type: Exact
+            value: /authorize
+          method: GET
+        - path:
+            type: Exact
+            value: /logout
+          method: POST
+      backendRefs:
+        - name: portal
+          port: 7417

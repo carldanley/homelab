@@ -1,0 +1,19 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: portal
+spec:
+  groups:
+    - name: portal.rules
+      rules:
+        - alert: PortalAccessReconciliationStalled
+          expr: |-
+            time() - max(portal_reconciliation_last_success_timestamp_seconds{namespace="identity"}) > 90
+            or absent(portal_reconciliation_last_success_timestamp_seconds{namespace="identity"})
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: Portal access reconciliation is overdue or unavailable
+            description: Check the worker and its metrics target. Role removals may take longer than expected.
