@@ -22,16 +22,6 @@ spec:
         - ports:
             - port: "8089"
               protocol: TCP
-    # Private package downloads through the internal gateway.
-    - toEndpoints:
-        - matchLabels:
-            "k8s:io.kubernetes.pod.namespace": selfhosted
-            "k8s:app.kubernetes.io/name": gitea
-            "k8s:app.kubernetes.io/instance": gitea
-      toPorts:
-        - ports:
-            - port: "3000"
-              protocol: TCP
     - toEntities: [world]
       toPorts:
         - ports:

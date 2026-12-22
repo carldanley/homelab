@@ -15,18 +15,5 @@
       ],
       datasourceTemplate: "{{#if datasource}}{{{datasource}}}{{else}}github-releases{{/if}}",
     },
-    {
-      customType: "regex",
-      description: "Update tags and digests for Flux-substituted private images",
-      managerFilePatterns: ["/^kubernetes/apps/uxi/ptr/.+\\.ya?ml$/"],
-      matchStrings: [
-        "image:\\s+git\\.\\$\\{DOMAIN_7\\}/(?<depName>unbound-xi/server-[a-z0-9-]+):(?<currentValue>v[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})",
-      ],
-      depTypeTemplate: "private-registry",
-      // The workflow supplies the real URL. Never query Docker Hub by default.
-      registryUrlTemplate: "https://registry.invalid",
-      datasourceTemplate: "docker",
-      versioningTemplate: "semver",
-    },
   ],
 }

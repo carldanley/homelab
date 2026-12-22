@@ -6,6 +6,5 @@ namespace: identity
 components:
   - ../../components/common
 resources:
-  - ./authentik/ks.yaml
   - ./portal/settings.yaml
   - ./portal/ks.yaml

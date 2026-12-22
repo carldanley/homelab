@@ -63,11 +63,6 @@ jobs:
           persist-credentials: false
           token: ${{ steps.app-token.outputs.token }}
 
-      - name: Check private registry configuration
-        env:
-          REGISTRY_HOST: ${{ secrets.RENOVATE_GITEA_HOST }}
-        run: test -n "$REGISTRY_HOST"
-
       - name: Renovate
         uses: renovatebot/github-action@6207c0d561960041bfbfef7521f6603c895b286a # v48.0.4
         env:
@@ -78,11 +73,8 @@ jobs:
           RENOVATE_INTERNAL_CHECKS_FILTER: strict
           RENOVATE_PLATFORM: github
           RENOVATE_PLATFORM_COMMIT: true
-          # Keep the lookup URL out of dependency names, branches, and PRs.
-          RENOVATE_CONFIG: >-
-            {"packageRules":[{"matchDepTypes":["private-registry"],"registryUrls":["https://${{ secrets.RENOVATE_GITEA_HOST }}"]}]}
           RENOVATE_HOST_RULES: >-
-            [{"matchHost":"ghcr.io","hostType":"docker","username":"carldanley","password":"${{ secrets.RENOVATE_GHCR_TOKEN }}"},{"matchHost":"${{ secrets.RENOVATE_GITEA_HOST }}","hostType":"docker","username":"${{ secrets.RENOVATE_GITEA_USERNAME }}","password":"${{ secrets.RENOVATE_GITEA_TOKEN }}"}]
+            [{"matchHost":"ghcr.io","hostType":"docker","username":"carldanley","password":"${{ secrets.RENOVATE_GHCR_TOKEN }}"}]
         with:
           token: ${{ steps.app-token.outputs.token }}
           renovate-version: ${{ inputs.version || 'latest' }}

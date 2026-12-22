@@ -61,26 +61,3 @@ spec:
     name: flux-system
     namespace: flux-system
   targetNamespace: *namespace
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: &app gitea-ssh-ban
-  namespace: &namespace selfhosted
-spec:
-  commonMetadata:
-    labels:
-      app.kubernetes.io/name: *app
-  healthChecks:
-    - apiVersion: helm.toolkit.fluxcd.io/v2
-      kind: HelmRelease
-      name: *app
-      namespace: *namespace
-  interval: 1h
-  path: ./kubernetes/apps/selfhosted/gitea/ssh-ban
-  prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
-  targetNamespace: *namespace

@@ -5,12 +5,7 @@ kind: Kustomization
 resources:
   - ./externalsecret.yaml
   - ./helmrelease.yaml
-  - ./httproute.yaml
-  - ./dnsendpoint.yaml
-  - ./prometheusrule.yaml
   - ./pvc.yaml
-  - ./service.yaml
-  - ./servicemonitor.yaml
 patches:
   # Component names are still ${APP} when patches run; postBuild substitution
   # happens afterward, so these patches intentionally match by kind.

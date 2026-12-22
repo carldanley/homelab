@@ -188,29 +188,13 @@ spec:
         password: ""
         email: ""
 
-      oauth:
-        - name: authentik
-          provider: openidConnect
-          existingSecret: gitea-secret
-          autoDiscoverUrl: https://auth.${DOMAIN_7}/application/o/gitea/.well-known/openid-configuration
-          iconUrl: https://auth.${DOMAIN_7}/static/dist/assets/icons/icon.png
-          scopes: email profile gitea
-          requiredClaimName: gitea_access
-          # Gitea 1.27 compares this as a string, so Authentik deliberately emits
-          # the string "true" rather than a JSON boolean.
-          requiredClaimValue: "true"
-          groupClaimName: gitea_groups
-
       metrics:
-        enabled: true
-        serviceMonitor:
-          enabled: false
+        enabled: false
 
       livenessProbe:
         enabled: true
-        httpGet:
-          path: /api/healthz
-          port: http
+        exec:
+          command: ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/healthz"]
         initialDelaySeconds: 0
         periodSeconds: 10
         timeoutSeconds: 5
@@ -218,9 +202,8 @@ spec:
 
       readinessProbe:
         enabled: true
-        httpGet:
-          path: /api/healthz
-          port: http
+        exec:
+          command: ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/healthz"]
         initialDelaySeconds: 0
         periodSeconds: 10
         timeoutSeconds: 5
@@ -228,9 +211,8 @@ spec:
 
       startupProbe:
         enabled: true
-        httpGet:
-          path: /api/healthz
-          port: http
+        exec:
+          command: ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/healthz"]
         initialDelaySeconds: 5
         periodSeconds: 5
         timeoutSeconds: 5
@@ -271,22 +253,12 @@ spec:
         log:
           LEVEL: info
           MODE: console
-          ENABLE_SSH_LOG: true
+          ENABLE_SSH_LOG: false
         mailer:
-          ENABLED: true
-          FROM: "Gitea <noreply@git.${DOMAIN_7}>"
-          PROTOCOL: smtps
-          SMTP_ADDR: smtp.resend.com
-          SMTP_PORT: 465
-          USER: resend
+          ENABLED: false
         openid:
           ENABLE_OPENID_SIGNIN: false
           ENABLE_OPENID_SIGNUP: false
-        oauth2_client:
-          ENABLE_AUTO_REGISTRATION: true
-          UPDATE_AVATAR: true
-          USERNAME: preferred_username
-          ACCOUNT_LINKING: disabled
         packages:
           ENABLED: true
           STORAGE_TYPE: local
@@ -339,26 +311,26 @@ spec:
         ssh.minimum_key_sizes:
           RSA: 2048
         server:
-          DOMAIN: "git.${DOMAIN_7}"
-          ROOT_URL: "https://git.${DOMAIN_7}/"
+          DOMAIN: localhost
+          ROOT_URL: http://127.0.0.1:3000/
           LOCAL_ROOT_URL: http://localhost:3000/
           PUBLIC_URL_DETECTION: never
-          HTTP_ADDR: 0.0.0.0
+          # Only the loopback listener is reachable through a pod port-forward.
+          HTTP_ADDR: 127.0.0.1
           HTTP_PORT: 3000
           PROTOCOL: http
           ENABLE_GZIP: true
           LFS_START_SERVER: true
           OFFLINE_MODE: true
-          SSH_DOMAIN: "ssh.${DOMAIN_7}"
-          DISABLE_SSH: false
-          START_SSH_SERVER: true
+          DISABLE_SSH: true
+          START_SSH_SERVER: false
           SSH_PORT: 22
           SSH_LISTEN_PORT: 2222
         service:
           DISABLE_REGISTRATION: true
           # Preserve the single local administrator as break-glass access.
           ENABLE_PASSWORD_SIGNIN_FORM: true
-          REQUIRE_SIGNIN_VIEW: false
+          REQUIRE_SIGNIN_VIEW: true
 
       additionalConfigFromEnvs:
         - name: GITEA__database__PASSWD
@@ -396,16 +368,6 @@ spec:
             secretKeyRef:
               name: gitea-secret
               key: GITEA_LFS_SECRET_ACCESS_KEY
-        - name: GITEA__metrics__TOKEN
-          valueFrom:
-            secretKeyRef:
-              name: gitea-secret
-              key: GITEA_METRICS_TOKEN
-        - name: GITEA__mailer__PASSWD
-          valueFrom:
-            secretKeyRef:
-              name: gitea-secret
-              key: GITEA_MAILER_PASSWD
 
     postgresql-ha:
       enabled: false

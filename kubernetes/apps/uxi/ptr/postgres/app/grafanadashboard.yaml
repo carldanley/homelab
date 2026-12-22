@@ -15,7 +15,5 @@ spec:
       inputName: DS_PROMETHEUS
   # renovate: depName="CloudNativePG"
   url: https://grafana.com/api/dashboards/20417/revisions/5/download
-  # The "Unbound" folder is created and permissioned by grafana-authz-reconciler
-  # (observability): team unbound-gms holds view access, so Authentik decides
-  # who can see this by deciding who becomes a Grafana Viewer.
+  # Folder permissions are managed by the Grafana authorization reconciler.
   folderUID: unbound-dashboards

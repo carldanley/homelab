@@ -22,11 +22,11 @@ jobs:
 
       - name: Check files and commit messages without printing matches
         env:
-          REGISTRY_HOST: ${{ secrets.RENOVATE_GITEA_HOST }}
+          PRIVATE_DOMAIN: ${{ secrets.PRIVATE_DOMAIN }}
         shell: bash
         run: |
-          [[ "$REGISTRY_HOST" == git.*.* ]] || { echo "::error::Missing registry configuration"; exit 1; }
-          domain=${REGISTRY_HOST#git.}
+          domain="$PRIVATE_DOMAIN"
+          [[ "$domain" == *.* && "$domain" != *'/'* ]] || { echo "::error::Missing privacy configuration"; exit 1; }
           # Check literal names and the escaped dots in regex and JSON strings.
           patterns=("$domain" "${domain//./\\.}" "${domain//./\\\\.}")
           for pattern in "${patterns[@]}"; do
