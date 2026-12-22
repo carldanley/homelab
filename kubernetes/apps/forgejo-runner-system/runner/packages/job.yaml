@@ -1,0 +1,74 @@
+# Assemble and publish OCI layers as a regular user. No daemon or host sockets.
+serviceAccountName: build
+automountServiceAccountToken: false
+enableServiceLinks: false
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values: [w02, w03]
+initContainers:
+  - name: toolchain
+    image: docker.io/library/golang:1.26.12-bookworm@sha256:d82c8c8dab5c865232fec0667bc1d1e7796800739ec1cac0c9ba88dd744adeb0
+    command: ["cp", "-R", "/usr/local/go", "/tools/go"]
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: [ALL]
+    volumeMounts:
+      - name: tools
+        mountPath: /tools
+  - name: crane
+    image: gcr.io/go-containerregistry/crane:debug@sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+    command: ["/busybox/cp", "/ko-app/crane", "/tools/crane"]
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: [ALL]
+    volumeMounts:
+      - name: tools
+        mountPath: /tools
+containers:
+  - name: main
+    image: docker.io/library/node:26-bookworm@sha256:46b1474ea201f33d5e7e48161021d9951de265d886ec0e638ebfb430ac3e84be
+    volumeMounts:
+      - name: tools
+        mountPath: /usr/local/go
+        subPath: go
+        readOnly: true
+      - name: tools
+        mountPath: /usr/local/bin/crane
+        subPath: crane
+        readOnly: true
+    env:
+      - name: HOME
+        value: /shared/home
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: [ALL]
+    resources:
+      requests:
+        cpu: "1"
+        memory: 1Gi
+        ephemeral-storage: 2Gi
+      limits:
+        memory: 4Gi
+        ephemeral-storage: 6Gi
+volumes:
+  - name: tools
+    emptyDir:
+      sizeLimit: 512Mi
+  - name: shared
+    emptyDir:
+      sizeLimit: 4Gi

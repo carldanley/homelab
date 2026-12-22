@@ -21,6 +21,14 @@
   ],
   packageRules: [
     {
+      matchDatasources: ["custom.portal"],
+      automerge: false,
+      pinDigests: true,
+      semanticCommitScope: "container",
+      commitMessageTopic: "image portal",
+      fetchChangeLogs: "off",
+    },
+    {
       // The Kubernetes manager truncates the substituted image to "git".
       matchManagers: ["kubernetes"],
       matchFileNames: ["kubernetes/apps/uxi/ptr/**"],

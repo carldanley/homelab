@@ -7,6 +7,8 @@ on:
       - main
     paths:
       - .github/workflows/renovate.yaml
+      - .github/scripts/registry.py
+      - scripts/tests/test_registry.py
       - .renovaterc.json5
       - .renovate/**.json5
   schedule:
@@ -63,6 +65,19 @@ jobs:
           persist-credentials: false
           token: ${{ steps.app-token.outputs.token }}
 
+      - name: Test registry lookup without credentials
+        run: python3 -B -m unittest scripts.tests.test_registry
+
+      - name: Resolve private image metadata
+        id: registry
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          REGISTRY_HOST: ${{ secrets.RENOVATE_REGISTRY_HOST }}
+          REGISTRY_PATH: ${{ secrets.RENOVATE_PORTAL_PATH }}
+          REGISTRY_AUTH: ${{ secrets.RENOVATE_REGISTRY_AUTH }}
+        run: python3 .github/scripts/registry.py
+
       - name: Renovate
         uses: renovatebot/github-action@6207c0d561960041bfbfef7521f6603c895b286a # v48.0.4
         env:
@@ -78,3 +93,7 @@ jobs:
         with:
           token: ${{ steps.app-token.outputs.token }}
           renovate-version: ${{ inputs.version || 'latest' }}
+
+      - name: Report failed image lookup after processing other dependencies
+        if: steps.registry.outcome == 'failure'
+        run: exit 1

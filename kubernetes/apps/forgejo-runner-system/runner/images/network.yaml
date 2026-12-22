@@ -48,6 +48,7 @@ spec:
             - static.rust-lang.org
             - nodejs.org
             - registry.npmjs.org
+            - proxy.golang.org
             - github.com
             - release-assets.githubusercontent.com
 ---

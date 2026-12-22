@@ -8,3 +8,4 @@ resources:
   - ./build
   - ./extended
   - ./images
+  - ./packages

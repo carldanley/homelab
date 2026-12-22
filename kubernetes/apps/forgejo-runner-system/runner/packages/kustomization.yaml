@@ -1,0 +1,33 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../base
+  - ./externalsecret.yaml
+configMapGenerator:
+  - name: forgejo-runner-packages-config
+    namespace: forgejo-runner-system
+    files:
+      - runner.yaml
+      - job.yaml
+patches:
+  # Image jobs already provide the namespace Role and pull secret.
+  - patch: |-
+      $patch: delete
+      apiVersion: rbac.authorization.k8s.io/v1
+      kind: Role
+      metadata:
+        name: forgejo-runner
+        namespace: forgejo-jobs
+  - patch: |-
+      $patch: delete
+      apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      metadata:
+        name: forgejo-registry-pull
+        namespace: forgejo-jobs
+  - target:
+      kind: Deployment
+    path: ./deployment-patch.yaml
+    options:
+      allowNameChange: true

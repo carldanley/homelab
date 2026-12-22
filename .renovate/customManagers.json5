@@ -3,6 +3,17 @@
   customManagers: [
     {
       customType: "regex",
+      description: "Track the private portal image without resolving its name in public",
+      managerFilePatterns: ["/^kubernetes/apps/identity/portal/app/helmrelease\\.yaml$/"],
+      matchStrings: [
+        "PORTAL_IMAGE_REPOSITORY\\}\\s+tag: (?<currentValue>v\\d+\\.\\d+\\.\\d+(?:-preview\\.\\d+)?)@(?<currentDigest>sha256:[0-9a-f]{64})",
+      ],
+      depNameTemplate: "portal",
+      datasourceTemplate: "custom.portal",
+      versioningTemplate: "semver",
+    },
+    {
+      customType: "regex",
       description: "Process annotated dependencies",
       managerFilePatterns: ["/(^|/).+\\.ya?ml(?:\\.j2)?$/"],
       matchStrings: [
