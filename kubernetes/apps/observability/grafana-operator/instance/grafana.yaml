@@ -19,19 +19,19 @@ spec:
     auth.generic_oauth:
       allow_assign_grafana_admin: "false"
       allow_sign_up: "false"
-      api_url: "https://auth2.${DOMAIN_7}/userinfo"
+      api_url: "https://auth.${DOMAIN_7}/userinfo"
       auth_style: InHeader
-      auth_url: "https://auth2.${DOMAIN_7}/authorize"
+      auth_url: "https://auth.${DOMAIN_7}/authorize"
       email_attribute_path: email
       enabled: "true"
-      jwk_set_url: "https://auth2.${DOMAIN_7}/jwks"
+      jwk_set_url: "https://auth.${DOMAIN_7}/jwks"
       login_attribute_path: preferred_username
       name: Staff portal
       role_attribute_path: "role == 'Viewer' && 'Viewer'"
       role_attribute_strict: "true"
       scopes: openid
       skip_org_role_sync: "false"
-      token_url: "https://auth2.${DOMAIN_7}/token"
+      token_url: "https://auth.${DOMAIN_7}/token"
       use_pkce: "true"
       use_refresh_token: "true"
       validate_id_token: "true"

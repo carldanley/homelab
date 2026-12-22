@@ -38,7 +38,7 @@ spec:
                   secretKeyRef:
                     name: "{{ .Release.Name }}-dashboard"
                     key: client-id
-              PORTAL_ORIGIN: "https://auth2.${DOMAIN_7}"
+              PORTAL_ORIGIN: "https://auth.${DOMAIN_7}"
             probes:
               readiness: &health
                 enabled: true
@@ -114,7 +114,7 @@ spec:
     route:
       internal:
         hostnames:
-          - "auth2.${DOMAIN_7}"
+          - "auth.${DOMAIN_7}"
         parentRefs:
           - name: internal
             namespace: kube-system

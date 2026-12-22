@@ -5,7 +5,7 @@ metadata:
   name: portal-external
 spec:
   hostnames:
-    - "auth2.${DOMAIN_7}"
+    - "auth.${DOMAIN_7}"
   parentRefs:
     - name: external
       namespace: kube-system
