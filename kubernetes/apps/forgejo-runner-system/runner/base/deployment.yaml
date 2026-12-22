@@ -76,7 +76,7 @@ spec:
           command: ["/bin/forgejo-runner", "daemon"]
           args:
             - --config=/config/runner.yaml
-            - --url=https://git2.${DOMAIN_7}
+            - --url=https://git.${DOMAIN_7}
             - --uuid=$(RUNNER_UUID)
             - --token-url=file:///credentials/token
           env:

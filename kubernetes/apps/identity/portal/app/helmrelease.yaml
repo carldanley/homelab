@@ -19,7 +19,7 @@ spec:
         containers:
           app:
             image: &image
-              repository: git2.${DOMAIN_7}/${PORTAL_IMAGE_REPOSITORY}
+              repository: git.${DOMAIN_7}/${PORTAL_IMAGE_REPOSITORY}
               tag: v0.4.0-preview.2@sha256:12f7dcfd607236d669bfd1b20de68467befa08c5602fe71f05ec28109dd9072b
               pullPolicy: IfNotPresent
             args:

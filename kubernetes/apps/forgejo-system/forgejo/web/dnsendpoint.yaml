@@ -7,12 +7,12 @@ metadata:
     dns.homelab/external: "false"
 spec:
   endpoints:
-    - dnsName: "git2.${DOMAIN_7}"
+    - dnsName: "git.${DOMAIN_7}"
       recordTTL: 60
       recordType: CNAME
       targets:
         - "internal.${DOMAIN_7}"
-    - dnsName: "ssh2.${DOMAIN_7}"
+    - dnsName: "ssh.${DOMAIN_7}"
       recordTTL: 60
       recordType: A
       targets:
@@ -26,7 +26,7 @@ metadata:
     dns.homelab/external: "true"
 spec:
   endpoints:
-    - dnsName: "git2.${DOMAIN_7}"
+    - dnsName: "git.${DOMAIN_7}"
       recordTTL: 60
       recordType: CNAME
       targets:

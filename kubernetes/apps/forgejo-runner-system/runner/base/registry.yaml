@@ -14,7 +14,7 @@ spec:
       type: kubernetes.io/dockerconfigjson
       data:
         .dockerconfigjson: >-
-          {"auths":{"git2.${DOMAIN_7}":{"auth":"{{ printf "%s:%s" .REGISTRY_USERNAME .REGISTRY_TOKEN | b64enc }}"}}}
+          {"auths":{"git.${DOMAIN_7}":{"auth":"{{ printf "%s:%s" .REGISTRY_USERNAME .REGISTRY_TOKEN | b64enc }}"}}}
   dataFrom:
     - extract:
         key: forgejo-registry-pull

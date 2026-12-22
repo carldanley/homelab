@@ -39,8 +39,8 @@ spec:
             dns:
               - matchName: "${PORTAL_PROVIDER_HOST}"
               - matchName: "${PORTAL_PROVIDER_HOST}.identity.svc.cluster.local"
-              - matchName: "git2.${DOMAIN_7}"
-              - matchName: "git2.${DOMAIN_7}.identity.svc.cluster.local"
+              - matchName: "git.${DOMAIN_7}"
+              - matchName: "git.${DOMAIN_7}.identity.svc.cluster.local"
     - toEndpoints:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": forgejo-system

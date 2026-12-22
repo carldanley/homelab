@@ -5,10 +5,10 @@ metadata:
   name: forgejo
   annotations:
     gatus.home-operations.com/endpoint: |-
-      url: https://git2.${DOMAIN_7}/user/login
+      url: https://git.${DOMAIN_7}/user/login
 spec:
   hostnames:
-    - "git2.${DOMAIN_7}"
+    - "git.${DOMAIN_7}"
   parentRefs:
     - name: external
       namespace: kube-system
