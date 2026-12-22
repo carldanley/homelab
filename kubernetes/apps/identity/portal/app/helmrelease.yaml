@@ -20,7 +20,7 @@ spec:
           app:
             image: &image
               repository: git.${DOMAIN_7}/${PORTAL_IMAGE_REPOSITORY}
-              tag: v0.4.0-preview.4@sha256:f6a80a298c4cc348f6f71a9e480944266ff417d9e7e30dc9e4e8944e57d714dd
+              tag: v0.4.11@sha256:ba3ff38937654f3348a5a740449797794811fff7c5f1c0e61941642621e3ada3
               pullPolicy: IfNotPresent
             args:
               - -sso-service
