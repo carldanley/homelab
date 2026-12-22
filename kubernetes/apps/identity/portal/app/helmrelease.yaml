@@ -15,12 +15,12 @@ spec:
         replicas: 1
         strategy: Recreate
         annotations:
-          secret.reloader.stakater.com/reload: "{{ .Release.Name }}-config,{{ .Release.Name }}-oauth,{{ .Release.Name }}-sso,{{ .Release.Name }}-worker"
+          secret.reloader.stakater.com/reload: "{{ .Release.Name }}-config,{{ .Release.Name }}-oauth,{{ .Release.Name }}-sso,{{ .Release.Name }}-dashboard,{{ .Release.Name }}-worker"
         containers:
           app:
             image: &image
               repository: git2.${DOMAIN_7}/${PORTAL_IMAGE_REPOSITORY}
-              tag: v0.3.0-preview.2@sha256:4e0d684d71d8f58fdbb807bf69ddf616e6f2f488c251c54ad26c156a766476bd
+              tag: v0.4.0-preview.1@sha256:db9450322c3616381f14c7b027e4f96c38fc67265ef583658676033aec18b2f2
               pullPolicy: IfNotPresent
             args:
               - -sso-service
@@ -32,6 +32,11 @@ spec:
                 valueFrom:
                   secretKeyRef:
                     name: "{{ .Release.Name }}-sso"
+                    key: client-id
+              PORTAL_DASHBOARD_SERVICE:
+                valueFrom:
+                  secretKeyRef:
+                    name: "{{ .Release.Name }}-dashboard"
                     key: client-id
               PORTAL_ORIGIN: "https://auth2.${DOMAIN_7}"
             probes:
@@ -143,6 +148,18 @@ spec:
           app:
             app:
               - path: /etc/portal/sso
+                readOnly: true
+      dashboard:
+        type: secret
+        name: "{{ .Release.Name }}-dashboard"
+        defaultMode: 0440
+        items:
+          - key: client-secret
+            path: client-secret
+        advancedMounts:
+          app:
+            app:
+              - path: /etc/portal/dashboard
                 readOnly: true
       worker:
         type: secret

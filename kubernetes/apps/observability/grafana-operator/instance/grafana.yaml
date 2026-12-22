@@ -17,25 +17,30 @@ spec:
       login_maximum_inactive_lifetime_duration: 1h
       login_maximum_lifetime_duration: 8h
     auth.generic_oauth:
+      allow_assign_grafana_admin: "false"
       allow_sign_up: "true"
-      api_url: "https://auth.${DOMAIN_7}/application/o/userinfo/"
-      # Authentik treats max_age=0 as unset; this short positive window lets the
-      # logout-first Discord flow complete without prompt=login's reauth loop.
-      auth_url: "https://auth.${DOMAIN_7}/application/o/authorize/?max_age=60"
+      api_url: "https://auth2.${DOMAIN_7}/userinfo"
+      auth_style: InHeader
+      auth_url: "https://auth2.${DOMAIN_7}/authorize"
+      email_attribute_path: email
       enabled: "true"
-      jwk_set_url: "https://auth.${DOMAIN_7}/application/o/grafana/jwks/"
-      name: authentik
+      jwk_set_url: "https://auth2.${DOMAIN_7}/jwks"
+      login_attribute_path: preferred_username
+      name: Staff portal
+      role_attribute_path: "role == 'Viewer' && 'Viewer'"
       role_attribute_strict: "true"
-      scopes: openid profile email
+      scopes: openid
       skip_org_role_sync: "false"
-      token_url: "https://auth.${DOMAIN_7}/application/o/token/"
+      token_url: "https://auth2.${DOMAIN_7}/token"
       use_pkce: "true"
-      use_refresh_token: "false"
+      use_refresh_token: "true"
       validate_id_token: "true"
     date_formats:
       use_browser_locale: "true"
     explore:
       enabled: "true"
+    feature_toggles:
+      enable: useSessionStorageForRedirection
     log:
       mode: console
     metrics:
@@ -86,11 +91,6 @@ spec:
                     secretKeyRef:
                       name: grafana-secret
                       key: oauth-client-secret
-                - name: GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH
-                  valueFrom:
-                    secretKeyRef:
-                      name: grafana-secret
-                      key: oauth-role-attribute-path
                 - name: GF_INSTALL_PLUGINS
                   value: fetzerch-sunandmoon-datasource
               securityContext:
