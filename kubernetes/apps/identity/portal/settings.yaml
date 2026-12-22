@@ -15,6 +15,7 @@ spec:
         PORTAL_PULL_IDENTITY: "{{ .PORTAL_PULL_IDENTITY }}"
         PORTAL_MEMBERSHIP_IDENTITY: "{{ .PORTAL_MEMBERSHIP_IDENTITY }}"
         PORTAL_PROVIDER_HOST: "{{ .PORTAL_PROVIDER_HOST }}"
+        PORTAL_MEDIA_HOST: "{{ .PORTAL_MEDIA_HOST }}"
   dataFrom:
     - extract:
         key: portal-settings

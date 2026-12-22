@@ -39,6 +39,8 @@ spec:
             dns:
               - matchName: "${PORTAL_PROVIDER_HOST}"
               - matchName: "${PORTAL_PROVIDER_HOST}.identity.svc.cluster.local"
+              - matchName: "${PORTAL_MEDIA_HOST}"
+              - matchName: "${PORTAL_MEDIA_HOST}.identity.svc.cluster.local"
               - matchName: "git.${DOMAIN_7}"
               - matchName: "git.${DOMAIN_7}.identity.svc.cluster.local"
     - toEndpoints:
@@ -52,9 +54,12 @@ spec:
     - toFQDNs:
         - matchName: "${PORTAL_PROVIDER_HOST}"
         - matchName: "${PORTAL_PROVIDER_HOST}.identity.svc.cluster.local"
+        - matchName: "${PORTAL_MEDIA_HOST}"
+        - matchName: "${PORTAL_MEDIA_HOST}.identity.svc.cluster.local"
       toPorts:
         - ports:
             - port: "443"
               protocol: TCP
           serverNames:
             - "${PORTAL_PROVIDER_HOST}"
+            - "${PORTAL_MEDIA_HOST}"

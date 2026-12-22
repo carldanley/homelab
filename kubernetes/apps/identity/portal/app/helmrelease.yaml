@@ -20,7 +20,7 @@ spec:
           app:
             image: &image
               repository: git.${DOMAIN_7}/${PORTAL_IMAGE_REPOSITORY}
-              tag: v0.4.0-preview.3@sha256:74701091e7b974a875b8374d584af792e4e428f8f381096943dab44657e7fd1f
+              tag: v0.4.0-preview.4@sha256:f6a80a298c4cc348f6f71a9e480944266ff417d9e7e30dc9e4e8944e57d714dd
               pullPolicy: IfNotPresent
             args:
               - -sso-service
@@ -78,6 +78,7 @@ spec:
               - /etc/portal/policy/config.json
             env:
               PORTAL_TARGET: *target
+              PORTAL_PROFILE_STATE_DIR: /var/lib/portal
             resources:
               requests:
                 cpu: 10m
@@ -176,6 +177,12 @@ spec:
             worker:
               - path: /etc/portal/worker
                 readOnly: true
+      state:
+        existingClaim: portal-state
+        advancedMounts:
+          app:
+            worker:
+              - path: /var/lib/portal
       socket:
         type: emptyDir
         medium: Memory
