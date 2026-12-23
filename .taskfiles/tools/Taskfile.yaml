@@ -26,3 +26,14 @@ tasks:
     preconditions:
       - which mise
       - test -f {{ .ROOT_DIR }}/mise.toml
+
+  seed-cache:
+    desc: Permit one verified manual build to populate the compiler cache
+    requires:
+      vars: [POD, REVISION]
+    env:
+      POD: "{{ .POD }}"
+      REVISION: "{{ .REVISION }}"
+    cmd: bash "{{ .ROOT_DIR }}/.taskfiles/tools/seed-cache.sh"
+    preconditions:
+      - which kubectl jq bash
