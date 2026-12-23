@@ -1,0 +1,159 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: forgejo-build-cache
+  namespace: forgejo-runner-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: forgejo-build-cache
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: forgejo-build-cache
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gateway
+          image: envoyproxy/envoy:v1.40.2@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb
+          command: ["/usr/local/bin/envoy"]
+          args: ["-c", "/config/cache-proxy.yaml", "--concurrency", "2", "--log-level", "warning"]
+          envFrom:
+            - secretRef:
+                name: forgejo-build-cache
+          env:
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 96Mi
+            limits:
+              memory: 512Mi
+          ports:
+            - name: cache
+              containerPort: 9000
+          readinessProbe:
+            tcpSocket:
+              port: cache
+            periodSeconds: 5
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: forgejo-cache-proxy
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: forgejo-cache-gateway
+  namespace: forgejo-runner-system
+spec:
+  selector:
+    app.kubernetes.io/name: forgejo-build-cache
+  ports:
+    - name: cache
+      port: 9000
+      targetPort: cache
+---
+# Only the gateway can contact the store. Builds have no object-store credentials.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: forgejo-build-cache
+  namespace: rook-ceph
+spec:
+  podSelector:
+    matchLabels:
+      app: rook-ceph-rgw
+      rook_object_store: internal-cache
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: forgejo-runner-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: forgejo-build-cache
+      ports:
+        - port: 8080
+          protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: forgejo-build-cache
+  namespace: forgejo-runner-system
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: forgejo-build-cache
+  ingress:
+    # Read access is enforced outside the workflow. Seed writes require
+    # a separate, short-lived grant to the specific trusted Job.
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": forgejo-jobs
+            "k8s:app.kubernetes.io/component": build
+      toPorts:
+        - ports:
+            - port: "9000"
+              protocol: TCP
+          rules:
+            http:
+              - method: "GET|HEAD"
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": kube-system
+            "k8s:k8s-app": kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": rook-ceph
+            "k8s:rook_object_store": internal-cache
+            "k8s:app": rook-ceph-rgw
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: compiler-cache
+  namespace: forgejo-jobs
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/component: build
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": forgejo-runner-system
+            "k8s:app.kubernetes.io/name": forgejo-build-cache
+      toPorts:
+        - ports:
+            - port: "9000"
+              protocol: TCP

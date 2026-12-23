@@ -26,7 +26,7 @@ topologySpreadConstraints:
         app.kubernetes.io/managed-by: forgejo-runner
 containers:
   - name: main
-    image: git.${DOMAIN_7}/${FORGEJO_BUILD_IMAGE}
+    image: git.${DOMAIN_7}/${FORGEJO_BUILD_IMAGE%%:*}:1.99.1-cache.1@sha256:3da19f9b39659c1d7c03a3cd6ddcbf51f1ab11871a33b222f440c1110cd47f76
     env:
       - name: HOME
         value: /shared/home
