@@ -1,4 +1,4 @@
-# Authenticate only object requests for this cache. Never forward the bucket
+# Each gateway has its own path policy and credentials. Never forward the bucket
 # credentials to a build or allow callers to select another S3 operation.
 static_resources:
   listeners:
@@ -21,14 +21,14 @@ static_resources:
                       domains: ["*"]
                       routes:
                         - match:
-                            prefix: "/forgejo-build-cache/"
+                            prefix: "/forgejo-build-cache"
                             headers:
                               - name: ":method"
                                 string_match:
                                   safe_regex: { regex: 'GET|HEAD|PUT' }
                               - name: ":path"
                                 string_match:
-                                  safe_regex: { regex: '/forgejo-build-cache/v1/([0-9a-f/]+|\.sccache_check)' }
+                                  safe_regex: { regex: '/forgejo-build-cache(-extended)?/v1/([0-9a-f/]+|\.sccache_check)' }
                           route:
                             cluster: rgw
                             timeout: 20s

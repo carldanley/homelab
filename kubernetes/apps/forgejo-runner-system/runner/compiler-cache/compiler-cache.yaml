@@ -120,6 +120,7 @@ spec:
           rules:
             http:
               - method: "GET|HEAD"
+                path: "^/forgejo-build-cache/.*$"
   egress:
     - toEndpoints:
         - matchLabels:

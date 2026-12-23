@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - ../base
   - ./cache.yaml
+  - ./compiler-cache
   - ./access.yaml
   - ./externalsecret.yaml
   - ./network.yaml
@@ -31,6 +32,7 @@ patches:
         namespace: forgejo-jobs
   - target:
       kind: Deployment
+      name: forgejo-runner
     path: ./deployment-patch.yaml
     options:
       allowNameChange: true

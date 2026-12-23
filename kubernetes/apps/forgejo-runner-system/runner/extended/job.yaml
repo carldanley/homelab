@@ -72,12 +72,16 @@ initContainers:
         ephemeral-storage: 512Mi
 containers:
   - name: main
-    image: git.${DOMAIN_7}/${FORGEJO_BUILD_IMAGE}
+    image: git.${DOMAIN_7}/${FORGEJO_BUILD_IMAGE%%:*}:1.99.1-cache.1@sha256:3da19f9b39659c1d7c03a3cd6ddcbf51f1ab11871a33b222f440c1110cd47f76
     env:
       - name: HOME
         value: /shared/home
       - name: CARGO_HOME
         value: /shared/cargo
+      - name: CI_SCCACHE_ENDPOINT
+        value: forgejo-cache-gateway-extended.forgejo-runner-system.svc.cluster.local:9000
+      - name: CI_SCCACHE_BUCKET
+        value: forgejo-build-cache-extended
       - name: CARGO_BUILD_JOBS
         value: "8"
       - name: CARGO_INCREMENTAL

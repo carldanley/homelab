@@ -4,15 +4,10 @@ kind: Kustomization
 resources:
   - ../base
   - ./cache.yaml
-  - ./objectbucketclaim.yaml
-  - ./compiler-cache.yaml
+  - ../compiler-cache
   - ./externalsecret.yaml
   - ./quota.yaml
 configMapGenerator:
-  - name: forgejo-cache-proxy
-    namespace: forgejo-runner-system
-    files:
-      - cache-proxy.yaml
   - name: forgejo-runner-config
     namespace: forgejo-runner-system
     files:
