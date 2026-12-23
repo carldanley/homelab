@@ -16,12 +16,18 @@ spec:
       serviceAccountName: forgejo-runner-extended
       containers:
         - name: runner
+          volumeMounts:
+            - name: dependency-cache
+              mountPath: /data/cache
           env:
             - name: RUNNER_UUID
               valueFrom:
                 secretKeyRef:
                   name: forgejo-runner-extended
       volumes:
+        - name: dependency-cache
+          persistentVolumeClaim:
+            claimName: forgejo-runner-extended-cache
         - name: config
           configMap:
             name: forgejo-runner-extended-config

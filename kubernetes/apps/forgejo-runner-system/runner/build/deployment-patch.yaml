@@ -1,0 +1,18 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: forgejo-runner
+  namespace: forgejo-runner-system
+spec:
+  template:
+    spec:
+      containers:
+        - name: runner
+          volumeMounts:
+            - name: dependency-cache
+              mountPath: /data/cache
+      volumes:
+        - name: dependency-cache
+          persistentVolumeClaim:
+            claimName: forgejo-runner-cache
