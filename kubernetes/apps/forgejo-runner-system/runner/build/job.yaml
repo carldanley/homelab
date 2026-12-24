@@ -32,6 +32,10 @@ containers:
         value: /shared/home
       - name: CARGO_HOME
         value: /shared/cargo
+      - name: CI_SCCACHE_ENDPOINT
+        value: forgejo-cache-gateway.forgejo-runner-system.svc.cluster.local:9000
+      - name: CI_SCCACHE_BUCKET
+        value: forgejo-build-cache
       - name: CARGO_BUILD_JOBS
         value: "6"
       - name: CARGO_INCREMENTAL

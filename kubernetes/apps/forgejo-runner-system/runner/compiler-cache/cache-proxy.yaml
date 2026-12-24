@@ -28,13 +28,102 @@ static_resources:
                                   safe_regex: { regex: 'GET|HEAD|PUT' }
                               - name: ":path"
                                 string_match:
-                                  safe_regex: { regex: '/forgejo-build-cache(-extended)?/v1/([0-9a-f/]+|\.sccache_check)' }
+                                  safe_regex: { regex: '/forgejo-build-cache(-extended)?/v1/([0-9a-f/]+|\.sccache_check|ready)' }
                           route:
                             cluster: rgw
                             timeout: 20s
                         - match: { prefix: "/" }
                           direct_response: { status: 403 }
                 http_filters:
+                  # Reads never depend on the identity provider. For writes require
+                  # a short-lived Forgejo token signed for this audience.
+                  - name: envoy.filters.http.jwt_authn
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.jwt_authn.v3.JwtAuthentication
+                      providers:
+                        actions:
+                          issuer: "https://git.${DOMAIN_7}/api/actions"
+                          audiences: ["compiler-cache"]
+                          require_expiration: true
+                          from_headers:
+                            - name: x-amz-security-token
+                          payload_in_metadata: run
+                          remote_jwks:
+                            http_uri:
+                              uri: http://forgejo.forgejo-system.svc:3000/api/actions/.well-known/keys
+                              cluster: signing-keys
+                              timeout: 3s
+                            cache_duration: 300s
+                      rules:
+                        - match:
+                            prefix: "/"
+                            headers:
+                              - name: ":method"
+                                string_match: { exact: PUT }
+                          requires: { provider_name: actions }
+                  - name: envoy.filters.http.rbac
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.rbac.v3.RBAC
+                      rules:
+                        action: ALLOW
+                        policies:
+                          read:
+                            permissions:
+                              - header:
+                                  name: ":method"
+                                  string_match: { safe_regex: { regex: "GET|HEAD" } }
+                            principals: [{ any: true }]
+                          populate:
+                            permissions:
+                              - and_rules:
+                                  rules:
+                                    - header: { name: ":method", string_match: { exact: PUT } }
+                                    - sourced_metadata:
+                                        metadata_matcher:
+                                          filter: envoy.filters.http.jwt_authn
+                                          path: [{ key: run }, { key: ref }]
+                                          value: { string_match: { exact: refs/heads/main } }
+                                    - sourced_metadata:
+                                        metadata_matcher:
+                                          filter: envoy.filters.http.jwt_authn
+                                          path: [{ key: run }, { key: ref_protected }]
+                                          value: { string_match: { exact: "true" } }
+                                    - sourced_metadata:
+                                        metadata_matcher:
+                                          filter: envoy.filters.http.jwt_authn
+                                          path: [{ key: run }, { key: event_name }]
+                                          value: { string_match: { safe_regex: { regex: "push|workflow_dispatch" } } }
+                            # Bind the signed repository, workflow and ref to one bucket.
+                            principals:
+                              - and_ids:
+                                  ids:
+                                    - url_path: { path: { prefix: "/forgejo-build-cache/" } }
+                                    - sourced_metadata:
+                                        metadata_matcher:
+                                          filter: envoy.filters.http.jwt_authn
+                                          path: [{ key: run }, { key: workflow_ref }]
+                                          value: { string_match: { exact: "${FORGEJO_BUILD_WORKFLOW}@refs/heads/main" } }
+                              - and_ids:
+                                  ids:
+                                    - url_path: { path: { prefix: "/forgejo-build-cache-extended/" } }
+                                    - sourced_metadata:
+                                        metadata_matcher:
+                                          filter: envoy.filters.http.jwt_authn
+                                          path: [{ key: run }, { key: workflow_ref }]
+                                          value: { string_match: { exact: "${FORGEJO_EXTENDED_WORKFLOW}@refs/heads/main" } }
+                  # Discard the incoming SDK signature and session token before
+                  # signing for storage. Never accept storage operations via headers.
+                  - name: envoy.filters.http.header_mutation
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.header_mutation.v3.HeaderMutation
+                      mutations:
+                        request_mutations:
+                          - remove: authorization
+                          - remove: x-amz-security-token
+                          - remove: x-amz-content-sha256
+                          - remove: x-amz-date
+                          - remove: x-amz-copy-source
+
                   - name: envoy.filters.http.aws_request_signing
                     typed_config:
                       "@type": type.googleapis.com/envoy.extensions.filters.http.aws_request_signing.v3.AwsRequestSigning
@@ -46,6 +135,19 @@ static_resources:
                     typed_config:
                       "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
   clusters:
+    - name: signing-keys
+      connect_timeout: 2s
+      type: STRICT_DNS
+      dns_lookup_family: V4_ONLY
+      load_assignment:
+        cluster_name: signing-keys
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address:
+                      address: forgejo.forgejo-system.svc
+                      port_value: 3000
     - name: rgw
       connect_timeout: 2s
       type: STRICT_DNS

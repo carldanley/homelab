@@ -4,6 +4,8 @@ kind: Deployment
 metadata:
   name: forgejo-build-cache
   namespace: forgejo-runner-system
+  annotations:
+    reloader.stakater.com/auto: "true"
 spec:
   replicas: 1
   selector:
@@ -13,6 +15,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: forgejo-build-cache
+        app.kubernetes.io/component: signed-cache
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
@@ -106,9 +109,10 @@ spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: forgejo-build-cache
+      # Never open PUT to an older gateway during a rolling update.
+      app.kubernetes.io/component: signed-cache
   ingress:
-    # Read access is enforced outside the workflow. Seed writes require
-    # a separate, short-lived grant to the specific trusted Job.
+    # Only the signed gateway authorizes writes within this profile.
     - fromEndpoints:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": forgejo-jobs
@@ -119,9 +123,21 @@ spec:
               protocol: TCP
           rules:
             http:
-              - method: "GET|HEAD"
+              - method: "GET|HEAD|PUT"
                 path: "^/forgejo-build-cache/.*$"
   egress:
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": forgejo-system
+            "k8s:app.kubernetes.io/name": forgejo
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+          rules:
+            http:
+              - method: "GET"
+                path: '^/api/actions/\.well-known/keys$'
     - toEndpoints:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": kube-system
