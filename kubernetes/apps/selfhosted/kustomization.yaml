@@ -8,7 +8,6 @@ components:
 resources:
   - ./docmost/ks.yaml
   - ./framehub/ks.yaml
-  - ./gitea/ks.yaml
   - ./tandoor/ks.yaml
   - ./teslamate/ks.yaml
   - ./powerwall-dashboard/ks.yaml
