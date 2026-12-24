@@ -16,6 +16,10 @@ spec:
       namespace: uxi-ptr
     - name: uxi-ptr-social
       namespace: uxi-ptr
+    - name: uxi-ptr-map-worker
+      namespace: uxi-ptr
+    - name: uxi-ptr-zone-workers
+      namespace: uxi-ptr
     - name: cilium-gateway
       namespace: kube-system
     - name: reflector
@@ -29,4 +33,7 @@ spec:
     substituteFrom:
       - kind: Secret
         name: domains-secret
+        optional: false
+      - kind: Secret
+        name: uxi-ptr-registry-settings
         optional: false

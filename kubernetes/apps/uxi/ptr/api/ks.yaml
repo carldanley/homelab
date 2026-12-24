@@ -10,6 +10,8 @@ spec:
   prune: true
   wait: true
   dependsOn:
+    - name: uxi-ptr-registry
+      namespace: uxi-ptr
     - name: uxi-ptr-postgres
       namespace: uxi-ptr
     - name: cilium-gateway
@@ -23,4 +25,7 @@ spec:
     substituteFrom:
       - kind: Secret
         name: domains-secret
+        optional: false
+      - kind: Secret
+        name: uxi-ptr-registry-settings
         optional: false

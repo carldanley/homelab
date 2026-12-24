@@ -18,6 +18,8 @@ spec:
         app.kubernetes.io/component: social
     spec:
       automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: forgejo-registry-pull
       enableServiceLinks: false
       # Must exceed [social] shutdown_drain_ms (8 s by default).
       terminationGracePeriodSeconds: 30
@@ -31,7 +33,7 @@ spec:
         gpu.homelab/amd: 'true'
       containers:
         - name: social
-          image: git.${DOMAIN_7}/unbound-xi/server-social:v0.7.0@sha256:9ccfe39ed860407c53c210bf54d3275d6b4aa8917955fad9cc9cfcf9c52552f4
+          image: git.${DOMAIN_7}/${PTR_IMAGE_OWNER}/server-social:v0.8.1@sha256:0f14779725d6aed605f1d56913952c95250c0106e498564dace727045d09a641
           imagePullPolicy: IfNotPresent
           command:
             - unbound-social

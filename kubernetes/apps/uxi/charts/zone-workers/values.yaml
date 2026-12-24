@@ -10,6 +10,7 @@ labels:
 
 image: ""
 imagePullPolicy: IfNotPresent
+imagePullSecrets: []
 
 environment: ptr
 workerPtr: false

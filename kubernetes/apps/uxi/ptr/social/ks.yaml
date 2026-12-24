@@ -28,3 +28,6 @@ spec:
       - kind: Secret
         name: domains-secret
         optional: false
+      - kind: Secret
+        name: uxi-ptr-registry-settings
+        optional: false

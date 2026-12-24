@@ -18,6 +18,8 @@ spec:
         app.kubernetes.io/component: api
     spec:
       automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: forgejo-registry-pull
       enableServiceLinks: false
       terminationGracePeriodSeconds: 30
       securityContext:
@@ -30,7 +32,7 @@ spec:
         gpu.homelab/amd: 'true'
       containers:
         - name: api
-          image: git.${DOMAIN_7}/unbound-xi/server-api:v0.10.2@sha256:433a95de7a8e1c66c98c1ad44b87b86b15a162ff92272be2f21ac0c57b1bcb0e
+          image: git.${DOMAIN_7}/${PTR_IMAGE_OWNER}/server-api:v0.10.4@sha256:a1401a5a76552cbffb658040ceec3d8042932a0ef0985cba8e300da0ff6841e3
           imagePullPolicy: IfNotPresent
           command:
             - unbound-api

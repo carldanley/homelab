@@ -18,6 +18,8 @@ spec:
         app.kubernetes.io/component: gateway
     spec:
       automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: forgejo-registry-pull
       enableServiceLinks: false
       terminationGracePeriodSeconds: 30
       securityContext:
@@ -30,7 +32,7 @@ spec:
         gpu.homelab/amd: 'true'
       containers:
         - name: gateway
-          image: git.${DOMAIN_7}/unbound-xi/server-gateway:v0.17.0@sha256:0c11106ae116906656ca01c9673efa515fbf2c290740f2b688515166cc2f3df7
+          image: git.${DOMAIN_7}/${PTR_IMAGE_OWNER}/server-gateway:v0.18.1@sha256:5de16557dfc7f6c6c89ba33065a19913c793f1f4a0ce501ecfa0d409c0d2d4c3
           imagePullPolicy: IfNotPresent
           command:
             - unbound-gateway

@@ -7,6 +7,7 @@ components:
   - ../../../components/common
 resources:
   - ./postgres/ks.yaml
+  - ./registry/ks.yaml
   - ./api/ks.yaml
   - ./state/ks.yaml
   - ./social/ks.yaml
