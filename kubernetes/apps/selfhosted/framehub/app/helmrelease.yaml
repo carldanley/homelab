@@ -18,7 +18,7 @@ spec:
           app:
             image:
               repository: ghcr.io/carldanley/imframe
-              tag: 0.5.0@sha256:754ad23a1781901c5cb3cd25c1a27dce5e808951c9f7af603a169f5d82f459f9
+              tag: 0.5.1@sha256:bf607848c5aef93a3722ad8f129a4db23179ffea45176265dd1d8230174c0814
             env:
               IMFRAME_MODE: hub
               DATA_DIR: /data
