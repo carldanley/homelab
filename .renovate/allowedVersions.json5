@@ -2,6 +2,12 @@
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   packageRules: [
     {
+      // Stay on the LTS line. Review before support ends on 2027-07-15.
+      matchDatasources: ["docker"],
+      matchPackageNames: ["codeberg.org/forgejo/forgejo"],
+      allowedVersions: "/^15\\./",
+    },
+    {
       matchDatasources: ["docker"],
       matchPackageNames: ["/postgresql/"],
       allowedVersions: "<=17",
