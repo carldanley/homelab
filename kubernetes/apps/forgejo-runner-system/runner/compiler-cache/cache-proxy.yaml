@@ -86,14 +86,15 @@ static_resources:
                                     - sourced_metadata:
                                         metadata_matcher:
                                           filter: envoy.filters.http.jwt_authn
-                                          path: [{ key: run }, { key: ref_protected }]
-                                          value: { string_match: { exact: "true" } }
+                                          path: [{ key: run }, { key: ref_type }]
+                                          value: { string_match: { exact: branch } }
                                     - sourced_metadata:
                                         metadata_matcher:
                                           filter: envoy.filters.http.jwt_authn
                                           path: [{ key: run }, { key: event_name }]
                                           value: { string_match: { safe_regex: { regex: "push|workflow_dispatch" } } }
-                            # Bind the signed repository, workflow and ref to one bucket.
+                            # Forgejo 15 always emits ref_protected=false. Require the
+                            # signed main subject as well as the exact workflow ref.
                             principals:
                               - and_ids:
                                   ids:
@@ -103,6 +104,11 @@ static_resources:
                                           filter: envoy.filters.http.jwt_authn
                                           path: [{ key: run }, { key: workflow_ref }]
                                           value: { string_match: { exact: "${FORGEJO_BUILD_WORKFLOW}@refs/heads/main" } }
+                                    - sourced_metadata:
+                                        metadata_matcher:
+                                          filter: envoy.filters.http.jwt_authn
+                                          path: [{ key: run }, { key: sub }]
+                                          value: { string_match: { exact: "repo:${FORGEJO_BUILD_WORKFLOW%%/.forgejo/*}:ref:refs/heads/main" } }
                               - and_ids:
                                   ids:
                                     - url_path: { path: { prefix: "/forgejo-build-cache-extended/" } }
@@ -111,6 +117,11 @@ static_resources:
                                           filter: envoy.filters.http.jwt_authn
                                           path: [{ key: run }, { key: workflow_ref }]
                                           value: { string_match: { exact: "${FORGEJO_EXTENDED_WORKFLOW}@refs/heads/main" } }
+                                    - sourced_metadata:
+                                        metadata_matcher:
+                                          filter: envoy.filters.http.jwt_authn
+                                          path: [{ key: run }, { key: sub }]
+                                          value: { string_match: { exact: "repo:${FORGEJO_EXTENDED_WORKFLOW%%/.forgejo/*}:ref:refs/heads/main" } }
                   # Discard the incoming SDK signature and session token before
                   # signing for storage. Never accept storage operations via headers.
                   - name: envoy.filters.http.header_mutation
