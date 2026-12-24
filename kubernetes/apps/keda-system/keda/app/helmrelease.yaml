@@ -1,0 +1,64 @@
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: keda
+spec:
+  interval: 5m
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+  ref:
+    tag: 2.21.2
+  url: oci://ghcr.io/home-operations/charts-mirror/keda
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: keda
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: keda
+  values:
+    operator:
+      replicaCount: 2
+    metricsServer:
+      replicaCount: 2
+    webhooks:
+      replicaCount: 2
+    podDisruptionBudget:
+      operator:
+        maxUnavailable: 1
+      metricServer:
+        maxUnavailable: 1
+      webhooks:
+        maxUnavailable: 1
+    certificates:
+      certManager:
+        enabled: true
+    # The chart's default custom target rule grants read access to every resource.
+    rbac:
+      enabledCustomScaledRefKinds: false
+    # For cross-namespace triggers, use ClusterTriggerAuthentication with Secrets in keda-system.
+    permissions:
+      operator:
+        restrict:
+          secret: true
+      metricServer:
+        restrict:
+          secret: true
+    prometheus:
+      operator:
+        enabled: true
+        serviceMonitor:
+          enabled: true
+      metricServer:
+        enabled: true
+        serviceMonitor:
+          enabled: true
+      webhooks:
+        enabled: true
+        serviceMonitor:
+          enabled: true
