@@ -15,6 +15,12 @@ spec:
       data:
         .dockerconfigjson: >-
           {"auths":{"git.${DOMAIN_7}":{"auth":"{{ printf "%s:%s" .REGISTRY_USERNAME .REGISTRY_TOKEN | b64enc }}"}}}
-  dataFrom:
-    - extract:
-        key: forgejo-registry-pull
+  data:
+    - secretKey: REGISTRY_USERNAME
+      remoteRef:
+        key: forgejo-registry
+        property: REGISTRY_USERNAME
+    - secretKey: REGISTRY_TOKEN
+      remoteRef:
+        key: forgejo-registry
+        property: REGISTRY_TOKEN
