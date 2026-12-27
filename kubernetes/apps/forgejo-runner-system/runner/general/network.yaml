@@ -1,0 +1,16 @@
+---
+# Shared jobs inherit the build network policy. Block the dedicated runners'
+# cache proxies and compiler caches, including the namespace-wide proxy grant.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: general-builds
+  namespace: forgejo-jobs
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/component: general
+  egressDeny:
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": forgejo-runner-system

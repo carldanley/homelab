@@ -6,15 +6,15 @@ metadata:
   namespace: forgejo-jobs
 spec:
   hard:
-    pods: "2"
-    count/jobs.batch: "4"
+    pods: "3"
+    count/jobs.batch: "6"
     requests.cpu: "12"
-    requests.memory: 32Gi
-    limits.memory: 40Gi
-    requests.ephemeral-storage: 10Gi
-    limits.ephemeral-storage: 32Gi
-    persistentvolumeclaims: "2"
-    requests.storage: 128Gi
+    requests.memory: 44Gi
+    limits.memory: 56Gi
+    requests.ephemeral-storage: 14Gi
+    limits.ephemeral-storage: 48Gi
+    persistentvolumeclaims: "3"
+    requests.storage: 160Gi
 ---
 apiVersion: v1
 kind: LimitRange

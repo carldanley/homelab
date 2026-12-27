@@ -7,5 +7,6 @@ resources:
   - ./network.yaml
   - ./build
   - ./extended
+  - ./general
   - ./images
   - ./packages

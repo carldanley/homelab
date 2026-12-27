@@ -15,7 +15,7 @@ configMapGenerator:
       - runner.yaml
       - job.yaml
 patches:
-  # Both build profiles share the namespace's Role and pull secret.
+  # Build profiles share the namespace's Role and pull secret.
   - patch: |-
       $patch: delete
       apiVersion: rbac.authorization.k8s.io/v1
