@@ -15,7 +15,7 @@ spec:
         replicas: 1
         strategy: Recreate
         annotations:
-          secret.reloader.stakater.com/reload: "{{ .Release.Name }}-config,{{ .Release.Name }}-oauth,{{ .Release.Name }}-sso,{{ .Release.Name }}-dashboard,{{ .Release.Name }}-worker"
+          secret.reloader.stakater.com/reload: "{{ .Release.Name }}-config,{{ .Release.Name }}-oauth,{{ .Release.Name }}-sso,{{ .Release.Name }}-dashboard,{{ .Release.Name }}-worker,{{ .Release.Name }}-runtime,{{ .Release.Name }}-state-key"
         containers:
           app:
             image: &image
@@ -28,6 +28,7 @@ spec:
               - -config
               - /etc/portal/policy/config.json
             env:
+              PORTAL_DATABASE_DIR: /etc/portal/database
               PORTAL_TARGET: &target
                 valueFrom:
                   secretKeyRef:
@@ -135,6 +136,27 @@ spec:
                 port: *port
 
     persistence:
+      database:
+        type: projected
+        defaultMode: 0440
+        sources:
+          - secret:
+              name: "{{ .Release.Name }}-runtime"
+              items:
+                - key: url
+                  path: url
+                - key: ca.crt
+                  path: ca.crt
+          - secret:
+              name: "{{ .Release.Name }}-state-key"
+              items:
+                - key: state-key
+                  path: state-key
+        advancedMounts:
+          app:
+            app:
+              - path: /etc/portal/database
+                readOnly: true
       config:
         type: secret
         name: "{{ .Release.Name }}-config"
