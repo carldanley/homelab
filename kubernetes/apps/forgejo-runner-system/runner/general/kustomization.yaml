@@ -6,6 +6,7 @@ resources:
   - ./access.yaml
   - ./externalsecret.yaml
   - ./network.yaml
+  - ./services.yaml
 configMapGenerator:
   - name: forgejo-runner-general-config
     namespace: forgejo-runner-system
@@ -13,21 +14,6 @@ configMapGenerator:
       - runner.yaml
       - job.yaml
 patches:
-  # Build profiles share the namespace's Role and pull secret.
-  - patch: |-
-      $patch: delete
-      apiVersion: rbac.authorization.k8s.io/v1
-      kind: Role
-      metadata:
-        name: forgejo-runner
-        namespace: forgejo-jobs
-  - patch: |-
-      $patch: delete
-      apiVersion: external-secrets.io/v1
-      kind: ExternalSecret
-      metadata:
-        name: forgejo-registry-pull
-        namespace: forgejo-jobs
   - target:
       kind: Deployment
       name: forgejo-runner

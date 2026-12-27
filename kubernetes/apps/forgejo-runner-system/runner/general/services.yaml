@@ -1,0 +1,46 @@
+---
+# The Kubernetes plugin adds workflow services without a container security
+# context. Apply the same restrictions as the main container before admission.
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicy
+metadata:
+  name: forgejo-job-services
+spec:
+  failurePolicy: Fail
+  reinvocationPolicy: Never
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: forgejo-jobs
+    objectSelector:
+      matchLabels:
+        app.kubernetes.io/managed-by: forgejo-runner
+        app.kubernetes.io/component: general
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["pods"]
+  matchConditions:
+    - name: job-services
+      expression: object.spec.serviceAccountName == 'build' && size(object.spec.containers) > 1
+  mutations:
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          object.spec.containers.filter(c, c.name != 'main' && !has(c.securityContext)).map(c,
+            JSONPatch{
+              op: 'add',
+              path: '/spec/containers/' + string(object.spec.containers.map(x, x.name).indexOf(c.name)) + '/securityContext',
+              value: Object.spec.containers.securityContext{
+                allowPrivilegeEscalation: false,
+                capabilities: Object.spec.containers.securityContext.capabilities{drop: ['ALL']}
+              }
+            })
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: forgejo-job-services
+spec:
+  policyName: forgejo-job-services
