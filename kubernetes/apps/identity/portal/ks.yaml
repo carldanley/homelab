@@ -13,6 +13,8 @@ spec:
       namespace: cert-manager
     - name: cilium-gateway
       namespace: kube-system
+    - name: portal-database
+      namespace: databases
     - name: external-dns-crds
       namespace: network
     - name: onepassword-store
