@@ -6,7 +6,8 @@ metadata:
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/instance: portal
+      # Include standalone checks and migrations in the default deny.
+      app.kubernetes.io/name: portal
   policyTypes:
     - Ingress
     - Egress

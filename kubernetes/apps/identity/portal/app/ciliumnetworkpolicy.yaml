@@ -63,3 +63,35 @@ spec:
           serverNames:
             - "${PORTAL_PROVIDER_HOST}"
             - "${PORTAL_MEDIA_HOST}"
+---
+# Preflight and migration jobs share the name label only. They have no ingress
+# or external access and cannot become portal service endpoints.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: portal-database
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: portal
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchName: postgres-rw.databases.svc.cluster.local
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: databases
+            k8s:cnpg.io/cluster: postgres
+            k8s:cnpg.io/instanceRole: primary
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
