@@ -1,0 +1,41 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: portal-owner
+spec:
+  cluster:
+    name: postgres
+  name: portal_owner
+  login: false
+  databaseRoleReclaimPolicy: retain
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: portal-migrate
+spec:
+  cluster:
+    name: postgres
+  name: portal_migrate
+  login: true
+  connectionLimit: 3
+  password:
+    mode: secret
+    secret: portal-migrate
+  databaseRoleReclaimPolicy: retain
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: portal-runtime
+spec:
+  cluster:
+    name: postgres
+  name: portal_runtime
+  login: true
+  connectionLimit: 16
+  password:
+    mode: secret
+    secret: portal-runtime
+  databaseRoleReclaimPolicy: retain
