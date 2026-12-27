@@ -10,18 +10,27 @@ spec:
   reinvocationPolicy: Never
   matchConstraints:
     namespaceSelector:
-      matchLabels:
-        kubernetes.io/metadata.name: forgejo-jobs
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: [forgejo-jobs, forgejo-image-jobs]
     objectSelector:
       matchLabels:
         app.kubernetes.io/managed-by: forgejo-runner
-        app.kubernetes.io/component: general
+      matchExpressions:
+        - key: app.kubernetes.io/component
+          operator: In
+          values: [general, packages]
     resourceRules:
       - apiGroups: [""]
         apiVersions: ["v1"]
         operations: ["CREATE"]
         resources: ["pods"]
   matchConditions:
+    - name: runner-profile
+      expression: >-
+        (request.namespace == 'forgejo-jobs' && object.metadata.labels['app.kubernetes.io/component'] == 'general') ||
+        (request.namespace == 'forgejo-image-jobs' && object.metadata.labels['app.kubernetes.io/component'] == 'packages')
     - name: job-services
       expression: object.spec.serviceAccountName == 'build' && size(object.spec.containers) > 1
   mutations:

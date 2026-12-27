@@ -11,6 +11,7 @@ plugins:
     address: unix:///socket/runner.sock
     options:
       namespace: forgejo-image-jobs
+      labels: "app.kubernetes.io/component=packages"
       poll_timeout: 5m
       services_mode: sidecar
 container:

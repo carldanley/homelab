@@ -6,7 +6,6 @@ resources:
   - ./access.yaml
   - ./externalsecret.yaml
   - ./network.yaml
-  - ./services.yaml
 configMapGenerator:
   - name: forgejo-runner-general-config
     namespace: forgejo-runner-system

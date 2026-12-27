@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - ./access.yaml
   - ./admission.yaml
+  - ./services.yaml
   - ./network.yaml
   - ./build
   - ./extended

@@ -11,9 +11,9 @@ spec:
     requests.cpu: "4"
     requests.memory: 8Gi
     limits.memory: 12Gi
-    requests.ephemeral-storage: 4Gi
-    # A finished pod may still be terminating as the next job starts.
-    limits.ephemeral-storage: 12Gi
+    # Two build containers plus one workflow service at the LimitRange defaults.
+    requests.ephemeral-storage: 5Gi
+    limits.ephemeral-storage: 16Gi
     persistentvolumeclaims: "0"
     requests.storage: "0"
 ---
