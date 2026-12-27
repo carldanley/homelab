@@ -1,0 +1,123 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: forgejo-publisher
+  namespace: forgejo-runner-system
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: forgejo-publisher
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: forgejo-publisher
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: crane
+          image: gcr.io/go-containerregistry/crane:debug@sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+          command: ["/busybox/cp", "/ko-app/crane", "/tools/crane"]
+          securityContext: &restricted
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: tools
+              mountPath: /tools
+      containers:
+        - name: gateway
+          image: envoyproxy/envoy:v1.40.2@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb
+          command: ["/usr/local/bin/envoy"]
+          args: ["-c", "/config/gateway.yaml", "--concurrency", "1", "--log-level", "warning"]
+          securityContext: *restricted
+          ports:
+            - name: https
+              containerPort: 8443
+          readinessProbe:
+            tcpSocket: { port: https }
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: tls
+              mountPath: /tls
+              readOnly: true
+          resources:
+            requests: { cpu: 25m, memory: 64Mi }
+            limits: { memory: 256Mi }
+        - name: publisher
+          image: docker.io/library/python:3.15.3-alpine3.24@sha256:8dd93c7c85ffa0a934cdbc771f47a0ed90866abb0a0a06ecc3a158764db1d9f1
+          command: ["python3", "-IBu", "/config/publisher.py"]
+          securityContext: *restricted
+          env:
+            - name: REGISTRY
+              value: git.${DOMAIN_7}
+            - name: DOCKER_CONFIG
+              value: /auth
+            - name: HOME
+              value: /tmp
+          startupProbe:
+            exec:
+              command: ["python3", "-c", "import socket; socket.create_connection(('127.0.0.1', 9001), 3).close()"]
+            failureThreshold: 10
+            periodSeconds: 3
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: tools
+              mountPath: /usr/local/bin/crane
+              subPath: crane
+              readOnly: true
+            - name: auth
+              mountPath: /auth
+              readOnly: true
+            - name: scratch
+              mountPath: /tmp
+          resources:
+            requests: { cpu: 50m, memory: 96Mi, ephemeral-storage: 512Mi }
+            limits: { memory: 1Gi, ephemeral-storage: 2Gi }
+      volumes:
+        - name: config
+          configMap:
+            name: forgejo-publisher-config
+        - name: tls
+          secret:
+            secretName: forgejo-publisher-tls
+        - name: auth
+          secret:
+            secretName: forgejo-publisher
+        - name: tools
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: scratch
+          emptyDir:
+            sizeLimit: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: forgejo-publisher
+  namespace: forgejo-runner-system
+spec:
+  selector:
+    app.kubernetes.io/name: forgejo-publisher
+  ports:
+    - name: https
+      port: 8443
+      targetPort: https

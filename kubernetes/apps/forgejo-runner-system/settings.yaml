@@ -20,6 +20,8 @@ spec:
         FORGEJO_PUBLISH_LABEL: "{{ .FORGEJO_PUBLISH_LABEL }}"
         FORGEJO_PACKAGE_IDENTITY: "{{ .FORGEJO_PACKAGE_IDENTITY }}"
         FORGEJO_PACKAGE_LABEL: "{{ .FORGEJO_PACKAGE_LABEL }}"
+        FORGEJO_RELEASE_LABEL: "{{ .FORGEJO_RELEASE_LABEL }}"
+        FORGEJO_RELEASE_CA: "{{ .FORGEJO_RELEASE_CA }}"
         FORGEJO_GENERAL_IDENTITY: "{{ .FORGEJO_GENERAL_IDENTITY }}"
         FORGEJO_GENERAL_LABEL: "{{ .FORGEJO_GENERAL_LABEL }}"
         FORGEJO_EXTENDED_IDENTITY: "{{ .FORGEJO_EXTENDED_IDENTITY }}"
@@ -28,3 +30,5 @@ spec:
   dataFrom:
     - extract:
         key: forgejo-runner-settings
+    - extract:
+        key: forgejo-publisher-settings

@@ -1,0 +1,103 @@
+static_resources:
+  listeners:
+    - name: uploads
+      address:
+        socket_address: { address: 0.0.0.0, port_value: 8443 }
+      filter_chains:
+        - transport_socket:
+            name: envoy.transport_sockets.tls
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext
+              common_tls_context:
+                tls_certificates:
+                  - certificate_chain: { filename: /tls/tls.crt }
+                    private_key: { filename: /tls/tls.key }
+          filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: publisher
+                use_remote_address: true
+                request_timeout: 120s
+                stream_idle_timeout: 600s
+                route_config:
+                  name: publisher
+                  virtual_hosts:
+                    - name: uploads
+                      domains: ["*"]
+                      routes:
+                        - match:
+                            path: /v1/publish
+                            headers:
+                              - name: ":method"
+                                string_match: { exact: POST }
+                          route:
+                            cluster: publisher
+                            timeout: 600s
+                        - match: { prefix: / }
+                          direct_response: { status: 403 }
+                http_filters:
+                  - name: envoy.filters.http.header_mutation
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.header_mutation.v3.HeaderMutation
+                      mutations:
+                        request_mutations:
+                          - remove: x-verified-claims
+                  - name: envoy.filters.http.jwt_authn
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.jwt_authn.v3.JwtAuthentication
+                      providers:
+                        actions:
+                          issuer: "https://git.${DOMAIN_7}/api/actions"
+                          require_expiration: true
+                          from_headers:
+                            - name: authorization
+                              value_prefix: "Bearer "
+                          # The backend verifies the audience against the uploaded
+                          # archive checksum before opening the OCI layout.
+                          forward_payload_header: x-verified-claims
+                          remote_jwks:
+                            http_uri:
+                              uri: https://git.${DOMAIN_7}/api/actions/.well-known/keys
+                              cluster: signing-keys
+                              timeout: 5s
+                            cache_duration: 300s
+                      rules:
+                        - match: { prefix: / }
+                          requires: { provider_name: actions }
+                  - name: envoy.filters.http.router
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+  clusters:
+    - name: publisher
+      connect_timeout: 1s
+      type: STATIC
+      load_assignment:
+        cluster_name: publisher
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: 127.0.0.1, port_value: 9001 }
+    - name: signing-keys
+      connect_timeout: 3s
+      type: STRICT_DNS
+      dns_lookup_family: V4_ONLY
+      load_assignment:
+        cluster_name: signing-keys
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: git.${DOMAIN_7}, port_value: 443 }
+      transport_socket:
+        name: envoy.transport_sockets.tls
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+          sni: git.${DOMAIN_7}
+          common_tls_context:
+            validation_context:
+              trusted_ca: { filename: /etc/ssl/certs/ca-certificates.crt }
+              match_typed_subject_alt_names:
+                - san_type: DNS
+                  matcher: { exact: git.${DOMAIN_7} }

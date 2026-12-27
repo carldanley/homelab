@@ -6,14 +6,14 @@ metadata:
   namespace: forgejo-image-jobs
 spec:
   hard:
-    pods: "2"
-    count/jobs.batch: "4"
+    # One active job per runner and one slot for a terminating pod.
+    pods: "4"
+    count/jobs.batch: "8"
     requests.cpu: "4"
     requests.memory: 8Gi
-    limits.memory: 12Gi
-    requests.ephemeral-storage: 4Gi
-    # A finished pod may still be terminating as the next job starts.
-    limits.ephemeral-storage: 12Gi
+    limits.memory: 16Gi
+    requests.ephemeral-storage: 8Gi
+    limits.ephemeral-storage: 24Gi
     persistentvolumeclaims: "0"
     requests.storage: "0"
 ---

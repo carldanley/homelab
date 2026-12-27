@@ -1,0 +1,56 @@
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: forgejo-publisher-bootstrap
+  namespace: forgejo-runner-system
+spec:
+  selfSigned: {}
+---
+# Only the public CA certificate is pinned in the job settings. Renew that
+# pin before rotating this CA. Serving certificates rotate independently.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: forgejo-publisher-ca
+  namespace: forgejo-runner-system
+spec:
+  isCA: true
+  duration: 87600h
+  commonName: forgejo-publisher-ca
+  subject:
+    organizations: [forgejo-runner-system]
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Never
+  secretName: forgejo-publisher-ca
+  issuerRef:
+    name: forgejo-publisher-bootstrap
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: forgejo-publisher
+  namespace: forgejo-runner-system
+spec:
+  ca:
+    secretName: forgejo-publisher-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: forgejo-publisher
+  namespace: forgejo-runner-system
+spec:
+  secretName: forgejo-publisher-tls
+  dnsNames: [forgejo-publisher.forgejo-runner-system.svc]
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages: ["digital signature", "server auth"]
+  issuerRef:
+    name: forgejo-publisher
+    kind: Issuer

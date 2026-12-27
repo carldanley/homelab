@@ -1,0 +1,30 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: forgejo-runner-release
+  namespace: forgejo-runner-system
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: forgejo-runner-release
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: forgejo-runner-release
+    spec:
+      serviceAccountName: forgejo-runner-release
+      containers:
+        - name: runner
+          env:
+            - name: RUNNER_UUID
+              valueFrom:
+                secretKeyRef:
+                  name: forgejo-runner-release
+      volumes:
+        - name: config
+          configMap:
+            name: forgejo-runner-release-config
+        - name: identity
+          secret:
+            secretName: forgejo-runner-release

@@ -1,0 +1,54 @@
+---
+# The existing image-build policy allows extra package mirrors. Release
+# jobs need only DNS, Forgejo and the internal TLS service.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: releases
+  namespace: forgejo-image-jobs
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/component: release
+  egressDeny:
+    - toEntities: [world]
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": forgejo-runner-system
+            "k8s:app.kubernetes.io/name": forgejo-publisher
+      toPorts:
+        - ports: [{ port: "8443", protocol: TCP }]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: forgejo-publisher
+  namespace: forgejo-runner-system
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: forgejo-publisher
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": forgejo-image-jobs
+            "k8s:app.kubernetes.io/component": release
+      toPorts:
+        - ports: [{ port: "8443", protocol: TCP }]
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": kube-system
+            "k8s:k8s-app": kube-dns
+      toPorts:
+        - ports: [{ port: "53", protocol: ANY }]
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": forgejo-system
+            "k8s:app.kubernetes.io/name": forgejo
+      toPorts:
+        - ports: [{ port: "3000", protocol: TCP }]
