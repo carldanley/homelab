@@ -1,0 +1,96 @@
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: moonrise
+  annotations:
+    gatus.home-operations.com/enabled: "false"
+spec:
+  hostnames:
+    - "${DOMAIN_12}"
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: internal-10-14
+      namespace: kube-system
+      sectionName: domain-12-root-https
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: external-10-14
+      namespace: kube-system
+      sectionName: domain-12-root-https
+  rules:
+    - backendRefs:
+        - name: moonrise
+          port: 8080
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            set:
+              - name: Strict-Transport-Security
+                value: max-age=31536000
+              - name: Permissions-Policy
+                value: "camera=(), geolocation=(), microphone=()"
+              - name: X-Frame-Options
+                value: DENY
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: moonrise-aliases
+  annotations:
+    gatus.home-operations.com/enabled: "false"
+spec:
+  hostnames:
+    - "${DOMAIN_10}"
+    - "${DOMAIN_11}"
+    - "${DOMAIN_13}"
+    - "${DOMAIN_14}"
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: internal-10-14
+      namespace: kube-system
+      sectionName: domain-10-root-https
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: internal-10-14
+      namespace: kube-system
+      sectionName: domain-11-root-https
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: internal-10-14
+      namespace: kube-system
+      sectionName: domain-13-root-https
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: internal-10-14
+      namespace: kube-system
+      sectionName: domain-14-root-https
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: external-10-14
+      namespace: kube-system
+      sectionName: domain-10-root-https
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: external-10-14
+      namespace: kube-system
+      sectionName: domain-11-root-https
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: external-10-14
+      namespace: kube-system
+      sectionName: domain-13-root-https
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: external-10-14
+      namespace: kube-system
+      sectionName: domain-14-root-https
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            hostname: "${DOMAIN_12}"
+            statusCode: 301

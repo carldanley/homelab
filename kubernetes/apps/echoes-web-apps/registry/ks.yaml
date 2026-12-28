@@ -1,0 +1,25 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: moonrise-registry
+spec:
+  interval: 1h
+  path: ./kubernetes/apps/echoes-web-apps/registry/app
+  prune: true
+  wait: true
+  dependsOn:
+    - name: onepassword-store
+      namespace: external-secrets
+    - name: cert-manager-secrets
+      namespace: cert-manager
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: echoes-web-apps
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: domains-secret
+        optional: false

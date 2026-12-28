@@ -1,0 +1,27 @@
+---
+# Establish isolation before the web pods start. Only the gateway may reach them.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: moonrise-ingress
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: moonrise
+  ingress:
+    - fromEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP

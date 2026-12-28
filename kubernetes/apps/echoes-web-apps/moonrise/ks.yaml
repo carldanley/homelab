@@ -1,0 +1,26 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: moonrise
+spec:
+  interval: 1h
+  path: ./kubernetes/apps/echoes-web-apps/moonrise/app
+  prune: true
+  wait: true
+  dependsOn:
+    - name: moonrise-registry
+      namespace: echoes-web-apps
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: echoes-web-apps
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: domains-secret
+        optional: false
+      - kind: Secret
+        name: moonrise-registry-settings
+        optional: false

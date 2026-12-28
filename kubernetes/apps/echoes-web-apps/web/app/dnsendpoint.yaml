@@ -1,0 +1,68 @@
+---
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: moonrise-internal
+  labels:
+    dns.homelab/external: "false"
+spec:
+  endpoints:
+    - dnsName: "${DOMAIN_10}"
+      recordTTL: 60
+      recordType: CNAME
+      targets:
+        - "internal.${DOMAIN_10}"
+    - dnsName: "${DOMAIN_11}"
+      recordTTL: 60
+      recordType: CNAME
+      targets:
+        - "internal.${DOMAIN_11}"
+    - dnsName: "${DOMAIN_12}"
+      recordTTL: 60
+      recordType: CNAME
+      targets:
+        - "internal.${DOMAIN_12}"
+    - dnsName: "${DOMAIN_13}"
+      recordTTL: 60
+      recordType: CNAME
+      targets:
+        - "internal.${DOMAIN_13}"
+    - dnsName: "${DOMAIN_14}"
+      recordTTL: 60
+      recordType: CNAME
+      targets:
+        - "internal.${DOMAIN_14}"
+---
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: moonrise-external
+  labels:
+    dns.homelab/external: "true"
+spec:
+  endpoints:
+    - dnsName: "${DOMAIN_10}"
+      recordTTL: 60
+      recordType: CNAME
+      targets:
+        - "external.${DOMAIN_10}"
+    - dnsName: "${DOMAIN_11}"
+      recordTTL: 60
+      recordType: CNAME
+      targets:
+        - "external.${DOMAIN_11}"
+    - dnsName: "${DOMAIN_12}"
+      recordTTL: 60
+      recordType: CNAME
+      targets:
+        - "external.${DOMAIN_12}"
+    - dnsName: "${DOMAIN_13}"
+      recordTTL: 60
+      recordType: CNAME
+      targets:
+        - "external.${DOMAIN_13}"
+    - dnsName: "${DOMAIN_14}"
+      recordTTL: 60
+      recordType: CNAME
+      targets:
+        - "external.${DOMAIN_14}"
