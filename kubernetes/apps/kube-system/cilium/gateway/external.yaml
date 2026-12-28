@@ -4,7 +4,7 @@ kind: Gateway
 metadata:
   name: external
   annotations:
-    external-dns.alpha.kubernetes.io/target: &hostname "external.${DOMAIN_1},external.${DOMAIN_2},external.${DOMAIN_3},external.${DOMAIN_4},external.${DOMAIN_5},external.${DOMAIN_6},external.${DOMAIN_7},external.${DOMAIN_8},external.${DOMAIN_9},external.${DOMAIN_10},external.${DOMAIN_11},external.${DOMAIN_12},external.${DOMAIN_13},external.${DOMAIN_14}"
+    external-dns.alpha.kubernetes.io/target: &hostname "external.${DOMAIN_1},external.${DOMAIN_2},external.${DOMAIN_3},external.${DOMAIN_4},external.${DOMAIN_5},external.${DOMAIN_6},external.${DOMAIN_7},external.${DOMAIN_8},external.${DOMAIN_9},external.${DOMAIN_10},external.${DOMAIN_11},external.${DOMAIN_12},external.${DOMAIN_13},external.${DOMAIN_14},external.${DOMAIN_15},external.${DOMAIN_16},external.${DOMAIN_17}"
     gatus.home-operations.com/endpoint: &gatusPrivacy |-
       ui:
         hide-hostname: true
@@ -12,6 +12,9 @@ metadata:
         hide-url: true
 spec:
   gatewayClassName: cilium
+  allowedListeners:
+    namespaces:
+      from: Same
   addresses:
     - type: IPAddress
       value: 10.50.50.2

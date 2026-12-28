@@ -5,6 +5,9 @@ kind: Kustomization
 resources:
   - ./certificate.yaml
   - ./certificate-10-14.yaml
+  - ./certificate-15-17.yaml
+  - ./internal-15-17.yaml
+  - ./external-15-17.yaml
   - ./internal.yaml
   - ./external.yaml
   - ./jellyfin.yaml
