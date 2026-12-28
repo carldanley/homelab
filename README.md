@@ -127,6 +127,7 @@ For random notes I've taken the time to jot down, see the following links:
 - [Configuring DNS on UDM-Pro for Ad-blocking](./docs/configuring-dns-on-udm-pro-for-adblocking.md)
 - [TESMART KVM Switch + PiKVM](./docs/tesmart-kvm-switch-and-pikvm.md)
 - [Using Cilium with UniFi BGP](./docs/using-cilium-with-unifi-bgp.md)
+- [Domain routing and wildcard certificates](./docs/domain-routing.md)
 - [Checking Synology SSD Cache](./docs/checking-synology-ssd-cache.md)
 - [Powerwall Dashboard](./docs/powerwall-dashboard.md)
 - [Backup and Restore](./docs/backup-and-restore.md)
