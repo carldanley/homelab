@@ -11,9 +11,15 @@ spec:
   target:
     name: forgejo-runner-settings
     template:
+      metadata:
+        labels:
+          reconcile.fluxcd.io/watch: Enabled
       data:
         FORGEJO_BUILD_LABEL: "{{ .FORGEJO_BUILD_LABEL }}"
         FORGEJO_BUILD_WORKFLOW: "{{ .FORGEJO_BUILD_WORKFLOW }}"
+        # The runtime owner still depends on the original image setting.
+        # Publish the CI repository and its verified digest together.
+        FORGEJO_RUST_CI_IMAGE: '{{ .FORGEJO_RUST_CI_REPOSITORY }}:1.99.1-cache.1@sha256:a63a10e7f4a2d7f6017b2cf5affaa9249969140ca705786208e89ff46240a46b'
         FORGEJO_BUILD_IMAGE: "{{ .FORGEJO_BUILD_IMAGE }}"
         FORGEJO_PUBLISH_LABEL: "{{ .FORGEJO_PUBLISH_LABEL }}"
         FORGEJO_PACKAGE_LABEL: "{{ .FORGEJO_PACKAGE_LABEL }}"

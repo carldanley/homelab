@@ -91,3 +91,39 @@ Select a snapshot when prompted. Verification reads the entire selected backup. 
 Connect through a local port-forward. Check readiness, private repository visibility and the SSH host key. Clone a private repository, run `git fsck --full`, and compare branches and tags with a trusted record from the backup time. Check representative large files and packages if present.
 
 After a drill, remove the test workloads, volumes, database and decrypted scratch data. For a live cutover, stop the previous writer first. Keep the original volumes and a matching database backup for rollback. Verify a fresh backup after the switch.
+
+## Verify the Rust job images
+
+The `forgejo-runner-settings` item supplies `FORGEJO_RUST_CI_REPOSITORY`
+as an owner and repository path. [Runner settings](../kubernetes/apps/forgejo-runner-system/settings.yaml)
+add the verified tag and digest. Keep `FORGEJO_BUILD_IMAGE` intact while
+the game runtime derives its registry owner from that field.
+
+1. Before changing the pin, confirm the revision and version tags point
+   to the same manifest and that its smoke test passed. Check the private
+   digest with the pull identities for both job namespaces.
+2. Wait for the settings ExternalSecret and the runner Kustomization to
+   reconcile. During the transition, a job template that still sees the
+   old settings uses the previous repository **and** its matching digest.
+3. Check the three active Rust job templates against the Git pin. This
+   prints only the deployment names and digests.
+
+   ```sh
+   ns=forgejo-runner-system
+   for runner in forgejo-runner forgejo-runner-extended forgejo-runner-general; do
+     config=$(kubectl -n "$ns" get deployment "$runner" -o json |
+       jq -er '.spec.template.spec.volumes[] | select(.configMap) | .configMap.name')
+     kubectl -n "$ns" get configmap "$config" -o json |
+       jq -r '.data["job.yaml"]' |
+       yq -e '.containers[] | select(.name == "main") | .image' |
+       awk -F@ -v runner="$runner" '{print runner, $NF}'
+   done
+   ```
+
+4. Confirm the three runners are online and use validation jobs to
+   verify private pulls. The image publisher and package runner keep
+   their own images.
+
+If a pull fails, keep the previous manifest available and revert the pin
+change through Git. For a repository migration, revert the settings and
+job templates together. Leave the runtime owner and pull credentials in place.
