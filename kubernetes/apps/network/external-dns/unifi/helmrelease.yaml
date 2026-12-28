@@ -43,6 +43,11 @@ spec:
               - --domain-filter=${DOMAIN_7}
               - --domain-filter=${DOMAIN_8}
               - --domain-filter=${DOMAIN_9}
+              - --domain-filter=${DOMAIN_10}
+              - --domain-filter=${DOMAIN_11}
+              - --domain-filter=${DOMAIN_12}
+              - --domain-filter=${DOMAIN_13}
+              - --domain-filter=${DOMAIN_14}
               - --provider=webhook
               - --crd-source-apiversion=externaldns.k8s.io/v1alpha1
               - --crd-source-kind=DNSEndpoint
