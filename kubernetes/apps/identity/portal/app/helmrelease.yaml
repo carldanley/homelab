@@ -15,12 +15,12 @@ spec:
         replicas: 1
         strategy: Recreate
         annotations:
-          secret.reloader.stakater.com/reload: "{{ .Release.Name }}-config,{{ .Release.Name }}-oauth,{{ .Release.Name }}-sso,{{ .Release.Name }}-dashboard,{{ .Release.Name }}-worker,{{ .Release.Name }}-runtime,{{ .Release.Name }}-state-key"
+          secret.reloader.stakater.com/reload: "{{ .Release.Name }}-config,{{ .Release.Name }}-oauth,{{ .Release.Name }}-sso,{{ .Release.Name }}-dashboard,{{ .Release.Name }}-worker,{{ .Release.Name }}-runtime,{{ .Release.Name }}-worker-runtime,{{ .Release.Name }}-state-key"
         containers:
           app:
             image: &image
               repository: git.${DOMAIN_7}/${PORTAL_IMAGE_REPOSITORY}
-              tag: v0.4.22@sha256:733c9b73c4c36c606150e6f5997a5865e081d5ee93030a15e5a9413d62deabd7
+              tag: v0.4.23@sha256:813238dcff2c3d57683337c2353f90dce2d33f280e22faaba9d20921826deff4
               pullPolicy: IfNotPresent
             args:
               - -sso-service
@@ -89,6 +89,7 @@ spec:
             env:
               PORTAL_TARGET: *target
               PORTAL_PROFILE_STATE_DIR: /var/lib/portal
+              PORTAL_WORKER_DATABASE_DIR: /etc/portal/database
             resources:
               requests:
                 cpu: 10m
@@ -208,12 +209,27 @@ spec:
             worker:
               - path: /etc/portal/worker
                 readOnly: true
+      worker-database:
+        type: secret
+        name: "{{ .Release.Name }}-worker-runtime"
+        defaultMode: 0440
+        items:
+          - key: url
+            path: url
+          - key: ca.crt
+            path: ca.crt
+        advancedMounts:
+          app:
+            worker:
+              - path: /etc/portal/database
+                readOnly: true
       state:
         existingClaim: portal-state
         advancedMounts:
           app:
             worker:
               - path: /var/lib/portal
+                readOnly: true
       socket:
         type: emptyDir
         medium: Memory
