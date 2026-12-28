@@ -20,6 +20,18 @@ spec:
       namespace: kube-system
       sectionName: domain-12-root-https
   rules:
+    # The public tunnel connects over TLS even when the original request was HTTP.
+    - matches:
+        - headers:
+            - name: X-Forwarded-Proto
+              type: Exact
+              value: http
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            hostname: "${DOMAIN_12}"
+            statusCode: 301
     - backendRefs:
         - name: moonrise
           port: 8080
@@ -88,6 +100,18 @@ spec:
       namespace: kube-system
       sectionName: domain-14-root-https
   rules:
+    # The public tunnel connects over TLS even when the original request was HTTP.
+    - matches:
+        - headers:
+            - name: X-Forwarded-Proto
+              type: Exact
+              value: http
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            hostname: "${DOMAIN_12}"
+            statusCode: 301
     - filters:
         - type: RequestRedirect
           requestRedirect:
