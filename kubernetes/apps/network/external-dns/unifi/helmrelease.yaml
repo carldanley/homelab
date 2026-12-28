@@ -48,6 +48,9 @@ spec:
               - --domain-filter=${DOMAIN_12}
               - --domain-filter=${DOMAIN_13}
               - --domain-filter=${DOMAIN_14}
+              - --domain-filter=${DOMAIN_15}
+              - --domain-filter=${DOMAIN_16}
+              - --domain-filter=${DOMAIN_17}
               - --provider=webhook
               - --crd-source-apiversion=externaldns.k8s.io/v1alpha1
               - --crd-source-kind=DNSEndpoint

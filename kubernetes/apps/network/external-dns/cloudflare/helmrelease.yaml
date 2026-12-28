@@ -42,6 +42,9 @@ spec:
       - "${DOMAIN_12}"
       - "${DOMAIN_13}"
       - "${DOMAIN_14}"
+      - "${DOMAIN_15}"
+      - "${DOMAIN_16}"
+      - "${DOMAIN_17}"
 
     env:
       - name: CF_API_TOKEN

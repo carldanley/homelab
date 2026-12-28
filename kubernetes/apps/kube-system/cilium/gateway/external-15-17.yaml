@@ -1,0 +1,106 @@
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: ListenerSet
+metadata:
+  name: external-15-17
+spec:
+  parentRef:
+    name: external
+  listeners:
+
+    ########################
+    # DOMAIN 15
+    ########################
+
+    - name: domain-15-subdomain-http
+      protocol: HTTP
+      port: 80
+      hostname: "*.${DOMAIN_15}"
+      allowedRoutes: &allowedSameNamespace
+        namespaces:
+          from: Same
+
+    - name: domain-15-root-http
+      protocol: HTTP
+      port: 80
+      hostname: "${DOMAIN_15}"
+      allowedRoutes: *allowedSameNamespace
+
+    - name: domain-15-subdomain-https
+      protocol: HTTPS
+      port: 443
+      hostname: "*.${DOMAIN_15}"
+      allowedRoutes: &allowedAllNamespaces
+        namespaces:
+          from: All
+      tls: &tlsConfig
+        certificateRefs:
+          - kind: Secret
+            name: wildcard-certificate-15-17-tls
+
+    - name: domain-15-root-https
+      protocol: HTTPS
+      port: 443
+      hostname: "${DOMAIN_15}"
+      allowedRoutes: *allowedAllNamespaces
+      tls: *tlsConfig
+
+    ########################
+    # DOMAIN 16
+    ########################
+
+    - name: domain-16-subdomain-http
+      protocol: HTTP
+      port: 80
+      hostname: "*.${DOMAIN_16}"
+      allowedRoutes: *allowedSameNamespace
+
+    - name: domain-16-root-http
+      protocol: HTTP
+      port: 80
+      hostname: "${DOMAIN_16}"
+      allowedRoutes: *allowedSameNamespace
+
+    - name: domain-16-subdomain-https
+      protocol: HTTPS
+      port: 443
+      hostname: "*.${DOMAIN_16}"
+      allowedRoutes: *allowedAllNamespaces
+      tls: *tlsConfig
+
+    - name: domain-16-root-https
+      protocol: HTTPS
+      port: 443
+      hostname: "${DOMAIN_16}"
+      allowedRoutes: *allowedAllNamespaces
+      tls: *tlsConfig
+
+    ########################
+    # DOMAIN 17
+    ########################
+
+    - name: domain-17-subdomain-http
+      protocol: HTTP
+      port: 80
+      hostname: "*.${DOMAIN_17}"
+      allowedRoutes: *allowedSameNamespace
+
+    - name: domain-17-root-http
+      protocol: HTTP
+      port: 80
+      hostname: "${DOMAIN_17}"
+      allowedRoutes: *allowedSameNamespace
+
+    - name: domain-17-subdomain-https
+      protocol: HTTPS
+      port: 443
+      hostname: "*.${DOMAIN_17}"
+      allowedRoutes: *allowedAllNamespaces
+      tls: *tlsConfig
+
+    - name: domain-17-root-https
+      protocol: HTTPS
+      port: 443
+      hostname: "${DOMAIN_17}"
+      allowedRoutes: *allowedAllNamespaces
+      tls: *tlsConfig
