@@ -16,6 +16,7 @@ spec:
     connect:
       - name: portal_migrate
       - name: portal_runtime
+      - name: portal_worker
   schemas:
     - name: public
       owner: pg_database_owner
@@ -29,3 +30,13 @@ spec:
           - name: public
             type: revoke
           - name: portal_migrate
+    - name: portal_worker
+      owner: portal_owner
+      permissions:
+        usage:
+          - name: public
+            type: revoke
+          - name: portal_worker
+        create:
+          - name: public
+            type: revoke

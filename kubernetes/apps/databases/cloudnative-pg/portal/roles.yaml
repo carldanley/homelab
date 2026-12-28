@@ -39,3 +39,18 @@ spec:
     mode: secret
     secret: portal-runtime
   databaseRoleReclaimPolicy: retain
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: portal-worker
+spec:
+  cluster:
+    name: postgres
+  name: portal_worker
+  login: true
+  connectionLimit: 16
+  password:
+    mode: secret
+    secret: portal-worker-runtime
+  databaseRoleReclaimPolicy: retain

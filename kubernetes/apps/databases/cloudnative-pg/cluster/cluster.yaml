@@ -14,10 +14,10 @@ spec:
     name: cloudnative-pg-secret
   enableSuperuserAccess: true
   postgresql:
-    # Only these two logins are restricted. Keep the default rules for other clients.
+    # Restrict portal logins to their database over TLS.
     pg_hba:
-      - hostssl portal portal_runtime,portal_migrate all scram-sha-256
-      - host all portal_runtime,portal_migrate all reject
+      - hostssl portal portal_runtime,portal_migrate,portal_worker all scram-sha-256
+      - host all portal_runtime,portal_migrate,portal_worker all reject
     parameters:
       max_connections: "200"
       shared_buffers: 256MB
