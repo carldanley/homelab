@@ -13,3 +13,4 @@ resources:
   - ./internal.yaml
   - ./external.yaml
   - ./jellyfin.yaml
+  - ./moonrise-http.yaml

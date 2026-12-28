@@ -1,0 +1,27 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: moonrise-web
+spec:
+  interval: 1h
+  path: ./kubernetes/apps/echoes-web-apps/web/app
+  prune: true
+  wait: false
+  dependsOn:
+    - name: moonrise
+      namespace: echoes-web-apps
+    - name: cilium-gateway
+      namespace: kube-system
+    - name: external-dns-crds
+      namespace: network
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: echoes-web-apps
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: domains-secret
+        optional: false

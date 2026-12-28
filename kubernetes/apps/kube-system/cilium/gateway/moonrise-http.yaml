@@ -1,0 +1,73 @@
+# The gateways restrict port 80 to routes in their own namespace.
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: moonrise-http
+  annotations:
+    gatus.home-operations.com/enabled: "false"
+spec:
+  hostnames:
+    - "${DOMAIN_10}"
+    - "${DOMAIN_11}"
+    - "${DOMAIN_12}"
+    - "${DOMAIN_13}"
+    - "${DOMAIN_14}"
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: internal-10-14
+      namespace: kube-system
+      sectionName: domain-10-root-http
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: internal-10-14
+      namespace: kube-system
+      sectionName: domain-11-root-http
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: internal-10-14
+      namespace: kube-system
+      sectionName: domain-12-root-http
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: internal-10-14
+      namespace: kube-system
+      sectionName: domain-13-root-http
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: internal-10-14
+      namespace: kube-system
+      sectionName: domain-14-root-http
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: external-10-14
+      namespace: kube-system
+      sectionName: domain-10-root-http
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: external-10-14
+      namespace: kube-system
+      sectionName: domain-11-root-http
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: external-10-14
+      namespace: kube-system
+      sectionName: domain-12-root-http
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: external-10-14
+      namespace: kube-system
+      sectionName: domain-13-root-http
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: external-10-14
+      namespace: kube-system
+      sectionName: domain-14-root-http
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            hostname: "${DOMAIN_12}"
+            statusCode: 301
