@@ -91,6 +91,6 @@ spec:
     - filters:
         - type: RequestRedirect
           requestRedirect:
-            scheme: https
+            # Inherit HTTPS. An explicit scheme makes Cilium exclude HTTPS requests here.
             hostname: "${DOMAIN_12}"
             statusCode: 301
