@@ -105,4 +105,54 @@ data:
         originRequest:
           originServerName: "external.${DOMAIN_9}"
 
+      - hostname: "${DOMAIN_10}"
+        service: *service
+        originRequest:
+          originServerName: "external.${DOMAIN_10}"
+
+      - hostname: "*.${DOMAIN_10}"
+        service: *service
+        originRequest:
+          originServerName: "external.${DOMAIN_10}"
+
+      - hostname: "${DOMAIN_11}"
+        service: *service
+        originRequest:
+          originServerName: "external.${DOMAIN_11}"
+
+      - hostname: "*.${DOMAIN_11}"
+        service: *service
+        originRequest:
+          originServerName: "external.${DOMAIN_11}"
+
+      - hostname: "${DOMAIN_12}"
+        service: *service
+        originRequest:
+          originServerName: "external.${DOMAIN_12}"
+
+      - hostname: "*.${DOMAIN_12}"
+        service: *service
+        originRequest:
+          originServerName: "external.${DOMAIN_12}"
+
+      - hostname: "${DOMAIN_13}"
+        service: *service
+        originRequest:
+          originServerName: "external.${DOMAIN_13}"
+
+      - hostname: "*.${DOMAIN_13}"
+        service: *service
+        originRequest:
+          originServerName: "external.${DOMAIN_13}"
+
+      - hostname: "${DOMAIN_14}"
+        service: *service
+        originRequest:
+          originServerName: "external.${DOMAIN_14}"
+
+      - hostname: "*.${DOMAIN_14}"
+        service: *service
+        originRequest:
+          originServerName: "external.${DOMAIN_14}"
+
       - service: http_status:404

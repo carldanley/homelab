@@ -1,0 +1,21 @@
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: wildcard-certificate-10-14
+spec:
+  secretName: wildcard-certificate-10-14-tls
+  issuerRef:
+    name: letsencrypt-production
+    kind: ClusterIssuer
+  dnsNames:
+    - "${DOMAIN_10}"
+    - "*.${DOMAIN_10}"
+    - "${DOMAIN_11}"
+    - "*.${DOMAIN_11}"
+    - "${DOMAIN_12}"
+    - "*.${DOMAIN_12}"
+    - "${DOMAIN_13}"
+    - "*.${DOMAIN_13}"
+    - "${DOMAIN_14}"
+    - "*.${DOMAIN_14}"
