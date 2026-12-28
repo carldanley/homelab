@@ -7,6 +7,34 @@ spec:
   groups:
     - name: portal.rules
       rules:
+        - alert: PortalUnavailable
+          expr: |-
+            kube_deployment_status_replicas_available{namespace="identity",deployment="portal"} < 1
+            or absent(kube_deployment_status_replicas_available{namespace="identity",deployment="portal"})
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: No portal replica is available
+            description: Check the deployment, application readiness and database connectivity.
+        - alert: PortalRedundancyReduced
+          expr: kube_deployment_status_replicas_available{namespace="identity",deployment="portal"} == 1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Only one portal replica is available
+            description: Check scheduling, worker readiness and secret synchronization.
+        - alert: PortalReconciliationLeaderCount
+          expr: |-
+            sum(max by (pod) (portal_reconciliation_leader{namespace="identity"})) != 1
+            or absent(portal_reconciliation_leader{namespace="identity"})
+          for: 90s
+          labels:
+            severity: critical
+          annotations:
+            summary: Expected one active portal reconciliation worker
+            description: Check the workers, database lock and metrics targets before making access changes.
         - alert: PortalAccessReconciliationStalled
           expr: |-
             time() - max(portal_reconciliation_last_success_timestamp_seconds{namespace="identity"}) > 90

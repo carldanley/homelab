@@ -12,12 +12,21 @@ spec:
   values:
     controllers:
       app:
-        replicas: 1
-        strategy: Recreate
+        replicas: 2
+        strategy: RollingUpdate
+        rollingUpdate:
+          maxSurge: 1
+          maxUnavailable: 0
+        podDisruptionBudget:
+          maxUnavailable: 1
         annotations:
           secret.reloader.stakater.com/reload: "{{ .Release.Name }}-config,{{ .Release.Name }}-oauth,{{ .Release.Name }}-sso,{{ .Release.Name }}-dashboard,{{ .Release.Name }}-worker,{{ .Release.Name }}-runtime,{{ .Release.Name }}-worker-runtime,{{ .Release.Name }}-state-key"
         containers:
           app:
+            lifecycle:
+              preStop:
+                sleep:
+                  seconds: 3
             image: &image
               repository: git.${DOMAIN_7}/${PORTAL_IMAGE_REPOSITORY}
               tag: v0.4.23@sha256:813238dcff2c3d57683337c2353f90dce2d33f280e22faaba9d20921826deff4
@@ -75,6 +84,10 @@ spec:
                   - ALL
 
           worker:
+            lifecycle:
+              preStop:
+                sleep:
+                  seconds: 18
             image: *image
             ports:
               - name: metrics
@@ -88,7 +101,6 @@ spec:
               - /etc/portal/policy/config.json
             env:
               PORTAL_TARGET: *target
-              PORTAL_PROFILE_STATE_DIR: /var/lib/portal
               PORTAL_WORKER_DATABASE_DIR: /etc/portal/database
             resources:
               requests:
@@ -108,6 +120,13 @@ spec:
             value: "1"
       imagePullSecrets:
         - name: portal-registry-pull
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/instance: portal
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
@@ -222,13 +241,6 @@ spec:
           app:
             worker:
               - path: /etc/portal/database
-                readOnly: true
-      state:
-        existingClaim: portal-state
-        advancedMounts:
-          app:
-            worker:
-              - path: /var/lib/portal
                 readOnly: true
       socket:
         type: emptyDir
