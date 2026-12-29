@@ -1,0 +1,131 @@
+---
+# Give each approved release a new Job name. Keep the completed Job so
+# reconciliation cannot rerun a migration just because its TTL expired.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: triage-schema-rc-114
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: triage-schema
+        app.kubernetes.io/part-of: triage
+        app.kubernetes.io/version: v0.1.0-rc.114
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      restartPolicy: Never
+      nodeSelector:
+        kubernetes.io/arch: amd64
+        kubernetes.io/os: linux
+      imagePullSecrets:
+        - name: forgejo-registry-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: migrate
+          image: &candidate git.${DOMAIN_7}/${TRIAGE_IMAGE_OWNER}/triage-api:v0.1.0-rc.114@sha256:7d8dd98207f2f91178acf39bc19b521e93ea3e0ed71d2982dfc0c2db8afbd712
+          args: ["migrate"]
+          env:
+            - name: TRIAGE_MODE
+              value: identity-portal
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: triage-migrate-connection
+                  key: DATABASE_URL
+          volumeMounts:
+            - name: migration-ca
+              mountPath: /etc/triage/database
+              readOnly: true
+          securityContext: &restricted
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources: &resources
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+        - name: grants
+          image: ghcr.io/cloudnative-pg/postgresql:17.12-minimal-trixie@sha256:9f6f30c5471cb84b79178a22c199ab0849dab41f2a167d7b454678b376a5cc8e
+          command: ["/usr/bin/psql"]
+          args:
+            - -X
+            - --no-password
+            - --set=ON_ERROR_STOP=1
+            - --set=runtime=triage_runtime
+            - --file=/etc/triage/grants/runtime.sql
+          env:
+            - name: PGHOST
+              value: triage-postgres-rw
+            - name: PGDATABASE
+              value: triage
+            - name: PGUSER
+              value: triage_migrate
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: triage-migrate
+                  key: password
+            - name: PGSSLMODE
+              value: verify-full
+            - name: PGSSLROOTCERT
+              value: /etc/triage/database/ca.crt
+            - name: PGCONNECT_TIMEOUT
+              value: "10"
+          volumeMounts:
+            - name: migration-ca
+              mountPath: /etc/triage/database
+              readOnly: true
+            - name: grants
+              mountPath: /etc/triage/grants
+              readOnly: true
+          securityContext:
+            <<: *restricted
+            runAsUser: 26
+            runAsGroup: 26
+          resources: *resources
+      containers:
+        - name: verify
+          image: *candidate
+          args: ["check-database"]
+          env:
+            - name: TRIAGE_MODE
+              value: identity-portal
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: triage-runtime-connection
+                  key: DATABASE_URL
+          volumeMounts:
+            - name: runtime-ca
+              mountPath: /etc/triage/database
+              readOnly: true
+          securityContext: *restricted
+          resources: *resources
+      volumes:
+        - name: migration-ca
+          secret:
+            secretName: triage-migrate-connection
+            items:
+              - key: ca.crt
+                path: ca.crt
+        - name: runtime-ca
+          secret:
+            secretName: triage-runtime-connection
+            items:
+              - key: ca.crt
+                path: ca.crt
+        - name: grants
+          configMap:
+            name: triage-schema-grants
