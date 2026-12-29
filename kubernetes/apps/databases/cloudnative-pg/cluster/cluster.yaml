@@ -18,6 +18,8 @@ spec:
     pg_hba:
       - hostssl portal portal_runtime,portal_migrate,portal_worker all scram-sha-256
       - host all portal_runtime,portal_migrate,portal_worker all reject
+      - hostssl portal_secondary portal_secondary_runtime,portal_secondary_migrate all scram-sha-256
+      - host all portal_secondary_runtime,portal_secondary_migrate all reject
     parameters:
       max_connections: "200"
       shared_buffers: 256MB
