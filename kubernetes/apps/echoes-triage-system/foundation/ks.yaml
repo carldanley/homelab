@@ -1,0 +1,25 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: triage-foundation
+spec:
+  interval: 1h
+  path: ./kubernetes/apps/echoes-triage-system/foundation/app
+  prune: true
+  wait: true
+  dependsOn:
+    - name: onepassword-store
+      namespace: external-secrets
+    - name: cert-manager-secrets
+      namespace: cert-manager
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: echoes-triage-system
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: domains-secret
+        optional: false
