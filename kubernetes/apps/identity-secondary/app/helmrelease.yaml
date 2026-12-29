@@ -20,7 +20,7 @@ spec:
         podDisruptionBudget:
           maxUnavailable: 1
         annotations:
-          secret.reloader.stakater.com/reload: "{{ .Release.Name }}-config,{{ .Release.Name }}-oauth,{{ .Release.Name }}-runtime,{{ .Release.Name }}-state-key"
+          secret.reloader.stakater.com/reload: "{{ .Release.Name }}-launcher,{{ .Release.Name }}-oauth,{{ .Release.Name }}-runtime,{{ .Release.Name }}-state-key"
         containers:
           app:
             lifecycle:
@@ -29,11 +29,13 @@ spec:
                   seconds: 3
             image:
               repository: ${PORTAL_REGISTRY_HOST}/${PORTAL_IMAGE_REPOSITORY}
-              tag: v0.4.25@sha256:0d3be2eba5480798512c345471e4c7cf3136332bf89f7c1fe764f3112cd435bc
+              tag: v0.4.26@sha256:51b06493304021bc47265dba14fe2d30d0a531058e94b18cba3aff1bf3057fd4
               pullPolicy: IfNotPresent
             args:
               - -config
               - /etc/portal/policy/config.json
+              - -launcher
+              - /etc/portal/policy/launcher.json
             env:
               PORTAL_DATABASE_DIR: /etc/portal/database
               PORTAL_THEME: "${PORTAL_SITE_THEME}"
@@ -129,11 +131,13 @@ spec:
                 readOnly: true
       config:
         type: secret
-        name: "{{ .Release.Name }}-config"
+        name: "{{ .Release.Name }}-launcher"
         defaultMode: 0440
         items:
           - key: config.json
             path: config.json
+          - key: launcher.json
+            path: launcher.json
         globalMounts:
           - path: /etc/portal/policy
             readOnly: true
