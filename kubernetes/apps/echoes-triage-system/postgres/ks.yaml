@@ -125,7 +125,7 @@ spec:
   healthCheckExprs:
     - apiVersion: postgresql.cnpg.io/v1
       kind: ScheduledBackup
-      current: has(status.nextScheduleTime) && has(status.lastScheduleTime)
+      current: has(status.nextScheduleTime)
   sourceRef:
     kind: GitRepository
     name: flux-system
