@@ -1,0 +1,53 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: triage-application-credentials
+spec:
+  dependsOn:
+    - name: triage-database
+    - name: triage-archive-schedule
+  interval: 1h
+  path: ./kubernetes/apps/echoes-triage-system/application/credentials
+  prune: true
+  wait: true
+  healthCheckExprs:
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      current: status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: echoes-triage-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: triage-evidence-egress
+spec:
+  dependsOn:
+    - name: triage-application-credentials
+  interval: 1h
+  path: ./kubernetes/apps/echoes-triage-system/application/evidence-egress
+  # Only the hostname is available to post-build substitution.
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: triage-evidence-location
+        optional: false
+  prune: true
+  healthChecks:
+    - apiVersion: cilium.io/v2
+      kind: CiliumNetworkPolicy
+      name: triage-evidence
+      namespace: echoes-triage-system
+  healthCheckExprs:
+    - apiVersion: cilium.io/v2
+      kind: CiliumNetworkPolicy
+      current: status.conditions.exists(c, c.type == 'Valid' && c.status == 'True')
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: echoes-triage-system
