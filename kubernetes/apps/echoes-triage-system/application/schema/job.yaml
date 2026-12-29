@@ -1,0 +1,63 @@
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: triage-schema-verify-rc-114
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: triage-schema
+        app.kubernetes.io/part-of: triage
+        app.kubernetes.io/version: v0.1.0-rc.114
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      restartPolicy: Never
+      nodeSelector:
+        kubernetes.io/arch: amd64
+        kubernetes.io/os: linux
+      imagePullSecrets:
+        - name: forgejo-registry-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: verify
+          image: git.${DOMAIN_7}/${TRIAGE_IMAGE_OWNER}/triage-api:v0.1.0-rc.114@sha256:7d8dd98207f2f91178acf39bc19b521e93ea3e0ed71d2982dfc0c2db8afbd712
+          args: ["check-database"]
+          env:
+            - name: TRIAGE_MODE
+              value: identity-portal
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: triage-runtime-connection
+                  key: DATABASE_URL
+          volumeMounts:
+            - name: runtime-ca
+              mountPath: /etc/triage/database
+              readOnly: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+      volumes:
+        - name: runtime-ca
+          secret:
+            secretName: triage-runtime-connection
+            items:
+              - key: ca.crt
+                path: ca.crt

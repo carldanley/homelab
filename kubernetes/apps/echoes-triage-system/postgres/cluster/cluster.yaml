@@ -25,9 +25,10 @@ spec:
         name: triage-owner
       dataChecksums: true
   postgresql:
-    # Keep client access disabled during bootstrap. Only permit the two
-    # service logins over TLS after the archive and restore checks pass.
+    # Only these logins can use this database over TLS. Reject other
+    # databases and plaintext before the operator's fallback rules.
     pg_hba:
+      - hostssl triage triage_migrate,triage_runtime all scram-sha-256
       - host all triage_owner,triage_migrate,triage_runtime all reject
       - hostnossl all all all reject
     synchronous:

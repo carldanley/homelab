@@ -51,3 +51,50 @@ spec:
     name: flux-system
     namespace: flux-system
   targetNamespace: echoes-triage-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: triage-schema-access
+spec:
+  dependsOn:
+    - name: triage-application-credentials
+  interval: 1h
+  path: ./kubernetes/apps/echoes-triage-system/application/schema-access
+  prune: true
+  wait: true
+  healthCheckExprs:
+    - apiVersion: cilium.io/v2
+      kind: CiliumNetworkPolicy
+      current: status.conditions.exists(c, c.type == 'Valid' && c.status == 'True')
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: echoes-triage-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: triage-schema
+spec:
+  dependsOn:
+    - name: triage-schema-access
+  interval: 1h
+  timeout: 12m
+  path: ./kubernetes/apps/echoes-triage-system/application/schema
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: domains-secret
+        optional: false
+      - kind: Secret
+        name: triage-registry-settings
+        optional: false
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: echoes-triage-system

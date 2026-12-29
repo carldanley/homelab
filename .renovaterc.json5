@@ -39,7 +39,11 @@
   ],
   dependencyDashboardTitle: "Renovate Dashboard",
   suppressNotifications: ["prEditedNotification", "prIgnoreNotification"],
-  ignorePaths: ["**/resources/**"],
+  ignorePaths: [
+    "**/resources/**",
+    // Pin both images to the tested release. A new Job name is required to change its pod template.
+    "kubernetes/apps/echoes-triage-system/application/schema/job.yaml",
+  ],
   flux: {
     managerFilePatterns: ["/(^|/)kubernetes/.+\\.ya?ml$/"],
   },
