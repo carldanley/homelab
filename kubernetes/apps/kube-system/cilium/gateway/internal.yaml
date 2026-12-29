@@ -4,7 +4,7 @@ kind: Gateway
 metadata:
   name: internal
   annotations:
-    external-dns.alpha.kubernetes.io/target: &hostname "internal.${DOMAIN_1},internal.${DOMAIN_2},internal.${DOMAIN_3},internal.${DOMAIN_4},internal.${DOMAIN_5},internal.${DOMAIN_6},internal.${DOMAIN_7},internal.${DOMAIN_8},internal.${DOMAIN_9},internal.${DOMAIN_10},internal.${DOMAIN_11},internal.${DOMAIN_12},internal.${DOMAIN_13},internal.${DOMAIN_14},internal.${DOMAIN_15},internal.${DOMAIN_16},internal.${DOMAIN_17}"
+    external-dns.alpha.kubernetes.io/target: &hostname "internal.${DOMAIN_1},internal.${DOMAIN_2},internal.${DOMAIN_3},internal.${DOMAIN_4},internal.${DOMAIN_5},internal.${DOMAIN_6},internal.${DOMAIN_7},internal.${DOMAIN_8},internal.${DOMAIN_9},internal.${DOMAIN_10},internal.${DOMAIN_11},internal.${DOMAIN_12},internal.${DOMAIN_13},internal.${DOMAIN_14},internal.${DOMAIN_15},internal.${DOMAIN_16},internal.${DOMAIN_17},internal.${DOMAIN_18},internal.${DOMAIN_19}"
     gatus.home-operations.com/endpoint: &gatusPrivacy |-
       ui:
         hide-hostname: true

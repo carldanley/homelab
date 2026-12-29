@@ -50,3 +50,7 @@ spec:
             - "*.${DOMAIN_16}"
             - "${DOMAIN_17}"
             - "*.${DOMAIN_17}"
+            - "${DOMAIN_18}"
+            - "*.${DOMAIN_18}"
+            - "${DOMAIN_19}"
+            - "*.${DOMAIN_19}"

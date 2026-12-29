@@ -19,3 +19,7 @@ spec:
     - "*.${DOMAIN_13}"
     - "${DOMAIN_14}"
     - "*.${DOMAIN_14}"
+    - "${DOMAIN_18}"
+    - "*.${DOMAIN_18}"
+    - "${DOMAIN_19}"
+    - "*.${DOMAIN_19}"
