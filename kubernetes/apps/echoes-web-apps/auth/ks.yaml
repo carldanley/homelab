@@ -1,0 +1,51 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: portal-secondary-foundation
+spec:
+  dependsOn:
+    - name: moonrise-registry
+    - name: onepassword-store
+      namespace: external-secrets
+  interval: 1h
+  path: ./kubernetes/apps/echoes-web-apps/auth/foundation
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: portal-secondary-settings
+        optional: false
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: echoes-web-apps
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: portal-secondary
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: portal-secondary
+  dependsOn:
+    - name: portal-secondary-foundation
+    - name: portal-secondary-database
+      namespace: databases
+  interval: 1h
+  path: ./kubernetes/apps/echoes-web-apps/auth/app
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: portal-secondary-settings
+        optional: false
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: echoes-web-apps
