@@ -1,0 +1,31 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: triage
+spec:
+  cluster:
+    name: triage-postgres
+  name: triage
+  owner: triage_owner
+  databaseReclaimPolicy: retain
+  permissions:
+    all:
+      - name: public
+        type: revoke
+    connect:
+      - name: triage_migrate
+      - name: triage_runtime
+  schemas:
+    - name: public
+      owner: pg_database_owner
+      permissions:
+        usage:
+          - name: public
+            type: revoke
+          - name: triage_migrate
+          - name: triage_runtime
+        create:
+          - name: public
+            type: revoke
+          - name: triage_migrate

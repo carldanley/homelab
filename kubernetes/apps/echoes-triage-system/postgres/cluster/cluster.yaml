@@ -1,0 +1,59 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: triage-postgres
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  instances: 3
+  imageName: ghcr.io/cloudnative-pg/postgresql:${POSTGRESQL_VERSION}
+  primaryUpdateStrategy: unsupervised
+  enableSuperuserAccess: false
+  storage:
+    size: 50Gi
+    storageClass: openebs-hostpath
+  affinity:
+    enablePodAntiAffinity: true
+    topologyKey: kubernetes.io/hostname
+    podAntiAffinityType: required
+  bootstrap:
+    initdb:
+      database: triage
+      owner: triage_owner
+      secret:
+        name: triage-owner
+      dataChecksums: true
+      postInitApplicationSQL:
+        - ALTER ROLE triage_owner NOLOGIN
+        - REVOKE ALL ON DATABASE triage FROM PUBLIC
+        - REVOKE ALL ON SCHEMA public FROM PUBLIC
+  postgresql:
+    # Keep client access disabled during bootstrap. Only permit the two
+    # service logins over TLS after the archive and restore checks pass.
+    pg_hba:
+      - host all triage_owner,triage_migrate,triage_runtime all reject
+      - hostnossl all all all reject
+    synchronous:
+      method: any
+      number: 1
+      dataDurability: preferred
+    parameters:
+      max_connections: "100"
+      shared_buffers: 512MB
+      work_mem: 4MB
+      maintenance_work_mem: 128MB
+      max_slot_wal_keep_size: 4GB
+      wal_compression: lz4
+      # Exclude request parameters and statement bodies from error logs.
+      log_parameter_max_length_on_error: "0"
+      log_parameter_max_length: "0"
+      log_min_error_statement: panic
+  resources:
+    requests:
+      cpu: "1"
+      memory: 2Gi
+    limits:
+      memory: 2Gi
+  monitoring:
+    enablePodMonitor: false
