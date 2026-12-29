@@ -9,6 +9,8 @@ resources:
   - ./registry/ks.yaml
   - ./moonrise/ks.yaml
   - ./web/ks.yaml
+  - ./auth/settings.yaml
+  - ./auth/ks.yaml
 patches:
   - target:
       kind: Namespace
