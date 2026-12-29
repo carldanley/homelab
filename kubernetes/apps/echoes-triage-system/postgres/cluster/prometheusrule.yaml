@@ -1,0 +1,37 @@
+---
+# The shared rules cover replication lag, deadlocks and transaction ID age.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: triage-postgres
+spec:
+  groups:
+    - name: triage-postgres.rules
+      rules:
+        - alert: TriagePostgresInstanceMissing
+          expr: |-
+            (sum(cnpg_collector_up{namespace="echoes-triage-system", job="echoes-triage-system/triage-postgres"}) or vector(0)) < 3
+          for: 10m
+          labels:
+            severity: warning
+            discord_channel: homelab-alerts
+          annotations:
+            summary: Fewer than three database instances are reporting healthy.
+        - alert: TriagePostgresPrimaryUnavailable
+          expr: |-
+            (count(cnpg_pg_replication_in_recovery{namespace="echoes-triage-system", job="echoes-triage-system/triage-postgres"} == 0) or vector(0)) != 1
+          for: 5m
+          labels:
+            severity: critical
+            discord_channel: homelab-alerts
+          annotations:
+            summary: The database has no single observable primary.
+        - alert: TriagePostgresReplicationDegraded
+          expr: |-
+            (max(cnpg_pg_replication_streaming_replicas{namespace="echoes-triage-system", job="echoes-triage-system/triage-postgres"}) or vector(0)) < 2
+          for: 10m
+          labels:
+            severity: warning
+            discord_channel: homelab-alerts
+          annotations:
+            summary: Fewer than two database standbys are streaming.

@@ -1,0 +1,77 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: triage-postgres-prerequisites
+spec:
+  dependsOn:
+    - name: triage-foundation
+    - name: cloudnative-pg
+      namespace: databases
+  interval: 1h
+  path: ./kubernetes/apps/echoes-triage-system/postgres/prerequisites
+  prune: true
+  wait: true
+  healthCheckExprs:
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      current: status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: echoes-triage-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: triage-postgres
+spec:
+  dependsOn:
+    - name: triage-postgres-prerequisites
+    - name: openebs
+      namespace: openebs-system
+  interval: 1h
+  path: ./kubernetes/apps/echoes-triage-system/postgres/cluster
+  postBuild:
+    substitute:
+      # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/postgresql
+      POSTGRESQL_VERSION: 17.12-minimal-trixie@sha256:9f6f30c5471cb84b79178a22c199ab0849dab41f2a167d7b454678b376a5cc8e
+  prune: true
+  wait: true
+  healthCheckExprs:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      current: >-
+        has(status.readyInstances) && status.readyInstances == spec.instances &&
+        status.conditions.exists(c, c.type == 'Ready' && c.status == 'True') &&
+        status.conditions.exists(c, c.type == 'ReplicasHealthy' && c.status == 'True')
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: echoes-triage-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: triage-database
+spec:
+  dependsOn:
+    - name: triage-postgres
+  interval: 1h
+  path: ./kubernetes/apps/echoes-triage-system/postgres/access
+  prune: true
+  wait: true
+  healthCheckExprs:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: DatabaseRole
+      current: status.observedGeneration == metadata.generation && status.applied
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Database
+      current: status.observedGeneration == metadata.generation && status.applied
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: echoes-triage-system

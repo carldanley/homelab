@@ -1,0 +1,42 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: triage-owner
+spec:
+  cluster:
+    name: triage-postgres
+  name: triage_owner
+  login: false
+  databaseRoleReclaimPolicy: retain
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: triage-migrate
+spec:
+  cluster:
+    name: triage-postgres
+  name: triage_migrate
+  login: true
+  connectionLimit: 3
+  password:
+    mode: secret
+    secret: triage-migrate
+  databaseRoleReclaimPolicy: retain
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: triage-runtime
+spec:
+  cluster:
+    name: triage-postgres
+  name: triage_runtime
+  login: true
+  # Two pools of 12 plus one rolling surge and room for maintenance.
+  connectionLimit: 48
+  password:
+    mode: secret
+    secret: triage-runtime
+  databaseRoleReclaimPolicy: retain
