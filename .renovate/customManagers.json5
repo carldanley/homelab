@@ -4,7 +4,7 @@
     {
       customType: "regex",
       description: "Track the private portal image without resolving its name in public",
-      managerFilePatterns: ["/^kubernetes/apps/identity/portal/app/helmrelease\\.yaml$/"],
+      managerFilePatterns: ["/^kubernetes/apps/identity(?:/portal|-secondary)/app/helmrelease\\.yaml$/"],
       matchStrings: [
         "PORTAL_IMAGE_REPOSITORY\\}\\s+tag: (?<currentValue>v\\d+\\.\\d+\\.\\d+(?:-preview\\.\\d+)?)@(?<currentDigest>sha256:[0-9a-f]{64})",
       ],
