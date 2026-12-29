@@ -1,0 +1,130 @@
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: portal-secondary
+  namespace: identity-secondary
+  annotations:
+    gatus.home-operations.com/enabled: "false"
+spec:
+  hostnames:
+    - "${PORTAL_SITE_HOST}"
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: "${PORTAL_SITE_INTERNAL}"
+      namespace: kube-system
+      sectionName: "${PORTAL_SITE_SECTION}"
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: "${PORTAL_SITE_EXTERNAL}"
+      namespace: kube-system
+      sectionName: "${PORTAL_SITE_SECTION}"
+  rules:
+    - matches:
+        - headers: &plain
+            - name: X-Forwarded-Proto
+              type: Exact
+              value: http
+          path:
+            type: Exact
+            value: /
+          method: GET
+        - headers: *plain
+          path:
+            type: PathPrefix
+            value: /assets
+          method: GET
+        - headers: *plain
+          path:
+            type: PathPrefix
+            value: /open
+          method: GET
+        - headers: *plain
+          path:
+            type: Exact
+            value: "${PORTAL_SIGNIN_PATH}"
+          method: POST
+        - headers: *plain
+          path:
+            type: Exact
+            value: "${PORTAL_RETURN_PATH}"
+          method: GET
+        - headers: *plain
+          path:
+            type: Exact
+            value: /logout
+          method: POST
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            hostname: "${PORTAL_SITE_HOST}"
+            statusCode: 301
+    - matches:
+        - path:
+            type: Exact
+            value: /
+          method: GET
+        - path:
+            type: PathPrefix
+            value: /assets
+          method: GET
+        - path:
+            type: PathPrefix
+            value: /open
+          method: GET
+        - path:
+            type: Exact
+            value: "${PORTAL_SIGNIN_PATH}"
+          method: POST
+        - path:
+            type: Exact
+            value: "${PORTAL_RETURN_PATH}"
+          method: GET
+        - path:
+            type: Exact
+            value: /logout
+          method: POST
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            set:
+              - name: Strict-Transport-Security
+                value: max-age=31536000
+              - name: Permissions-Policy
+                value: "camera=(), geolocation=(), microphone=()"
+              - name: X-Frame-Options
+                value: DENY
+      backendRefs:
+        - name: portal-secondary
+          port: 7417
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: portal-secondary-http
+  namespace: kube-system
+  annotations:
+    gatus.home-operations.com/enabled: "false"
+spec:
+  hostnames:
+    - "${PORTAL_SITE_HOST}"
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: "${PORTAL_SITE_INTERNAL}"
+      namespace: kube-system
+      sectionName: "${PORTAL_HTTP_SECTION}"
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: "${PORTAL_SITE_EXTERNAL}"
+      namespace: kube-system
+      sectionName: "${PORTAL_HTTP_SECTION}"
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            hostname: "${PORTAL_SITE_HOST}"
+            statusCode: 301
