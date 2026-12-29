@@ -7,7 +7,8 @@ spec:
   backupOwnerReference: self
   cluster:
     name: triage-postgres
-  immediate: true
+  # Take the first backup explicitly after every instance has the plugin.
+  immediate: false
   method: plugin
   pluginConfiguration:
     name: barman-cloud.cloudnative-pg.io

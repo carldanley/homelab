@@ -10,6 +10,7 @@ spec:
   egress:
     - toFQDNs:
         - matchName: "${ARCHIVE_HOST}"
+        - matchName: "${ARCHIVE_HOST}.echoes-triage-system.svc.cluster.local"
       toPorts:
         - ports:
             - port: "443"
