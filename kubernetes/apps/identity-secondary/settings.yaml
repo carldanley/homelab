@@ -25,6 +25,9 @@ spec:
         PORTAL_IN_TARGET: "{{ .PORTAL_IN_TARGET }}"
         PORTAL_OUT_TARGET: "{{ .PORTAL_OUT_TARGET }}"
         PORTAL_STORE_HOST: "{{ .PORTAL_STORE_HOST }}"
+        PORTAL_SIGNIN_PATH: "{{ .PORTAL_SIGNIN_PATH }}"
+        PORTAL_RETURN_PATH: "{{ .PORTAL_RETURN_PATH }}"
+        PORTAL_HTTP_SECTION: "{{ .PORTAL_HTTP_SECTION }}"
   dataFrom:
     - extract:
         key: portal-settings
