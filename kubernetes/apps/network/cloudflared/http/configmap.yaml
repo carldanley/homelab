@@ -185,4 +185,24 @@ data:
         originRequest:
           originServerName: "external.${DOMAIN_17}"
 
+      - hostname: "${DOMAIN_18}"
+        service: *service
+        originRequest:
+          originServerName: "external.${DOMAIN_18}"
+
+      - hostname: "*.${DOMAIN_18}"
+        service: *service
+        originRequest:
+          originServerName: "external.${DOMAIN_18}"
+
+      - hostname: "${DOMAIN_19}"
+        service: *service
+        originRequest:
+          originServerName: "external.${DOMAIN_19}"
+
+      - hostname: "*.${DOMAIN_19}"
+        service: *service
+        originRequest:
+          originServerName: "external.${DOMAIN_19}"
+
       - service: http_status:404

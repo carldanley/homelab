@@ -5,8 +5,10 @@ Each project has a wildcard certificate and a pair of [Cilium ListenerSets](http
 | Domain keys | Parent kind | Public parent | LAN parent | Certificate |
 | --- | --- | --- | --- | --- |
 | `DOMAIN_1`–`DOMAIN_9` | `Gateway` | `external` | `internal` | `wildcard-certificate` |
-| `DOMAIN_10`–`DOMAIN_14` | `ListenerSet` | `external-10-14` | `internal-10-14` | `wildcard-certificate-10-14` |
+| `DOMAIN_10`–`DOMAIN_14`, `DOMAIN_18`, `DOMAIN_19` | `ListenerSet` | `external-10-14` | `internal-10-14` | `wildcard-certificate-10-14` |
 | `DOMAIN_15`–`DOMAIN_17` | `ListenerSet` | `external-15-17` | `internal-15-17` | `wildcard-certificate-15-17` |
+
+The `10-14` suffix identifies the original project group. Its certificate and ListenerSets also cover `DOMAIN_18` and `DOMAIN_19`. Keep the existing resource names when adding related domains to a group.
 
 ## Route an application
 
