@@ -1,0 +1,33 @@
+---
+# Only storage consumers opt in. Database jobs do not need this label.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: triage-evidence
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: triage
+      triage-evidence-access: "true"
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchName: "${EVIDENCE_HOST}"
+              - matchName: "${EVIDENCE_HOST}.echoes-triage-system.svc.cluster.local"
+    - toFQDNs:
+        - matchName: "${EVIDENCE_HOST}"
+        - matchName: "${EVIDENCE_HOST}.echoes-triage-system.svc.cluster.local"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+          serverNames:
+            - "${EVIDENCE_HOST}"
