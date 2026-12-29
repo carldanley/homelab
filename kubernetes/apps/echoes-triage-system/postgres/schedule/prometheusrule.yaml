@@ -1,0 +1,50 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: triage-archive
+spec:
+  groups:
+    - name: triage-archive.rules
+      rules:
+        - alert: TriagePostgresBackupOverdue
+          expr: |-
+            time() - (max(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace="echoes-triage-system", job="echoes-triage-system/triage-postgres"}) or vector(0)) > 30 * 3600
+          for: 15m
+          labels:
+            severity: critical
+            discord_channel: homelab-alerts
+          annotations:
+            summary: No successful database backup observed in the last 30 hours.
+        - alert: TriagePostgresBackupFailed
+          expr: |-
+            max(barman_cloud_cloudnative_pg_io_last_failed_backup_timestamp{namespace="echoes-triage-system", job="echoes-triage-system/triage-postgres"})
+              > (max(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace="echoes-triage-system", job="echoes-triage-system/triage-postgres"}) or vector(0))
+          for: 5m
+          labels:
+            severity: warning
+            discord_channel: homelab-alerts
+          annotations:
+            summary: A failed database backup has no later successful run.
+        - alert: TriagePostgresArchiveStalled
+          expr: |-
+            time() - (max(
+              cnpg_pg_stat_archiver_last_archived_time{namespace="echoes-triage-system", job="echoes-triage-system/triage-postgres"}
+                and on(namespace, pod)
+              (cnpg_pg_replication_in_recovery{namespace="echoes-triage-system", job="echoes-triage-system/triage-postgres"} == 0)
+            ) or vector(0)) > 600
+          for: 2m
+          labels:
+            severity: critical
+            discord_channel: homelab-alerts
+          annotations:
+            summary: The primary has no observed WAL archive success in the last ten minutes.
+        - alert: TriagePostgresRecoveryWindow
+          expr: |-
+            time() - (max(barman_cloud_cloudnative_pg_io_first_recoverability_point{namespace="echoes-triage-system", job="echoes-triage-system/triage-postgres"}) or vector(0)) > 28 * 86400
+          for: 30m
+          labels:
+            severity: warning
+            discord_channel: homelab-alerts
+          annotations:
+            summary: Check the recovery chain and oldest stored objects before the 30-day limit.

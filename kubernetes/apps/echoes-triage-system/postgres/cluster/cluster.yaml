@@ -51,5 +51,11 @@ spec:
       memory: 2Gi
     limits:
       memory: 2Gi
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: triage-archive
+        serverName: triage-postgres-v1
   monitoring:
     enablePodMonitor: false
