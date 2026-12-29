@@ -27,18 +27,30 @@ spec:
           annotations:
             summary: A failed database backup has no later successful run.
         - alert: TriagePostgresArchiveStalled
+          # An idle primary does not switch WAL. Suppress only with a prior
+          # success, an empty queue and no older writes awaiting archival.
+          # Allow the newest five minutes for the normal archive timeout.
           expr: |-
             time() - (max(
-              cnpg_pg_stat_archiver_last_archived_time{namespace="echoes-triage-system", job="echoes-triage-system/triage-postgres"}
+              (cnpg_pg_stat_archiver_last_archived_time{namespace="echoes-triage-system", job="echoes-triage-system/triage-postgres"} > 0)
                 and on(namespace, pod)
               (cnpg_pg_replication_in_recovery{namespace="echoes-triage-system", job="echoes-triage-system/triage-postgres"} == 0)
             ) or vector(0)) > 600
+            unless max(
+              (cnpg_pg_replication_in_recovery{namespace="echoes-triage-system", job="echoes-triage-system/triage-postgres"} == 0)
+                and on(namespace, pod)
+              (cnpg_pg_stat_archiver_last_archived_time{namespace="echoes-triage-system", job="echoes-triage-system/triage-postgres"} > 0)
+                and on(namespace, pod)
+              (cnpg_collector_pg_wal_archive_status{namespace="echoes-triage-system", job="echoes-triage-system/triage-postgres", value="ready"} == 0)
+                and on(namespace, pod)
+              (changes(cnpg_collector_wal_bytes{namespace="echoes-triage-system", job="echoes-triage-system/triage-postgres"}[5m] offset 5m) == 0)
+            )
           for: 2m
           labels:
             severity: critical
             discord_channel: homelab-alerts
           annotations:
-            summary: The primary has no observed WAL archive success in the last ten minutes.
+            summary: No WAL archive success in ten minutes and the primary cannot be confirmed idle.
         - alert: TriagePostgresRecoveryWindow
           expr: |-
             time() - (max(barman_cloud_cloudnative_pg_io_first_recoverability_point{namespace="echoes-triage-system", job="echoes-triage-system/triage-postgres"}) or vector(0)) > 28 * 86400
