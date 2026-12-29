@@ -67,6 +67,8 @@ spec:
       - kind: Secret
         name: portal-secondary-settings
         optional: false
+  # Preserve the shared redirect during the ownership transfer.
+  deletionPolicy: Orphan
   prune: true
   wait: true
   healthCheckExprs:
@@ -81,27 +83,3 @@ spec:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: portal-secondary-dns
-spec:
-  dependsOn:
-    - name: portal-secondary-route
-    - name: external-dns-crds
-      namespace: network
-  interval: 1h
-  path: ./kubernetes/apps/identity-secondary/dns
-  postBuild:
-    substituteFrom:
-      - kind: Secret
-        name: portal-secondary-settings
-        optional: false
-  prune: true
-  wait: false
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
-  targetNamespace: identity-secondary
