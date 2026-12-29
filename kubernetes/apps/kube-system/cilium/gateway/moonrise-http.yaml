@@ -13,6 +13,8 @@ spec:
     - "${DOMAIN_12}"
     - "${DOMAIN_13}"
     - "${DOMAIN_14}"
+    - "${DOMAIN_18}"
+    - "${DOMAIN_19}"
   parentRefs:
     - group: gateway.networking.k8s.io
       kind: ListenerSet
@@ -41,6 +43,16 @@ spec:
       sectionName: domain-14-root-http
     - group: gateway.networking.k8s.io
       kind: ListenerSet
+      name: internal-10-14
+      namespace: kube-system
+      sectionName: domain-18-root-http
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: internal-10-14
+      namespace: kube-system
+      sectionName: domain-19-root-http
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
       name: external-10-14
       namespace: kube-system
       sectionName: domain-10-root-http
@@ -64,6 +76,16 @@ spec:
       name: external-10-14
       namespace: kube-system
       sectionName: domain-14-root-http
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: external-10-14
+      namespace: kube-system
+      sectionName: domain-18-root-http
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: external-10-14
+      namespace: kube-system
+      sectionName: domain-19-root-http
   rules:
     - filters:
         - type: RequestRedirect
