@@ -1,0 +1,23 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: portal-secondary-foundation
+spec:
+  dependsOn:
+    - name: onepassword-store
+      namespace: external-secrets
+  interval: 1h
+  path: ./kubernetes/apps/identity-secondary/foundation
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: portal-secondary-settings
+        optional: false
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: identity-secondary

@@ -1,0 +1,31 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: portal-secondary
+spec:
+  cluster:
+    name: postgres
+  name: portal_secondary
+  owner: portal_secondary_owner
+  databaseReclaimPolicy: retain
+  permissions:
+    all:
+      - name: public
+        type: revoke
+    connect:
+      - name: portal_secondary_migrate
+      - name: portal_secondary_runtime
+  schemas:
+    - name: public
+      owner: pg_database_owner
+      permissions:
+        usage:
+          - name: public
+            type: revoke
+          - name: portal_secondary_migrate
+          - name: portal_secondary_runtime
+        create:
+          - name: public
+            type: revoke
+          - name: portal_secondary_migrate

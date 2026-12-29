@@ -1,0 +1,32 @@
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: portal-secondary-settings
+spec:
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: onepassword
+  target:
+    name: portal-secondary-settings
+    template:
+      data:
+        PORTAL_IMAGE_REPOSITORY: "{{ .PORTAL_IMAGE_REPOSITORY }}"
+        PORTAL_PULL_IDENTITY: "{{ .PORTAL_PULL_IDENTITY }}"
+        PORTAL_PROVIDER_HOST: "{{ .PORTAL_PROVIDER_HOST }}"
+        PORTAL_MEDIA_HOST: "{{ .PORTAL_MEDIA_HOST }}"
+        PORTAL_REGISTRY_HOST: "{{ .PORTAL_REGISTRY_HOST }}"
+        PORTAL_SITE_HOST: "{{ .PORTAL_SITE_HOST }}"
+        PORTAL_SITE_ZONE: "{{ .PORTAL_SITE_ZONE }}"
+        PORTAL_SITE_THEME: "{{ .PORTAL_SITE_THEME }}"
+        PORTAL_SITE_INTERNAL: "{{ .PORTAL_SITE_INTERNAL }}"
+        PORTAL_SITE_EXTERNAL: "{{ .PORTAL_SITE_EXTERNAL }}"
+        PORTAL_SITE_SECTION: "{{ .PORTAL_SITE_SECTION }}"
+        PORTAL_IN_TARGET: "{{ .PORTAL_IN_TARGET }}"
+        PORTAL_OUT_TARGET: "{{ .PORTAL_OUT_TARGET }}"
+        PORTAL_STORE_HOST: "{{ .PORTAL_STORE_HOST }}"
+  dataFrom:
+    - extract:
+        key: portal-settings
+    - extract:
+        key: portal-secondary-settings
