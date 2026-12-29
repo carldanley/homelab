@@ -25,13 +25,46 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: triage-postgres
+  name: triage-archive-store
 spec:
   dependsOn:
     - name: triage-postgres-prerequisites
+    - name: cloudnative-pg-barman-cloud
+      namespace: databases
+  interval: 1h
+  path: ./kubernetes/apps/echoes-triage-system/postgres/archive
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: triage-archive-location
+        optional: false
+  prune: true
+  healthChecks:
+    - apiVersion: cilium.io/v2
+      kind: CiliumNetworkPolicy
+      name: triage-archive
+      namespace: echoes-triage-system
+  healthCheckExprs:
+    - apiVersion: cilium.io/v2
+      kind: CiliumNetworkPolicy
+      current: status.conditions.exists(c, c.type == 'Valid' && c.status == 'True')
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: echoes-triage-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: triage-postgres
+spec:
+  dependsOn:
+    - name: triage-archive-store
     - name: openebs
       namespace: openebs-system
   interval: 1h
+  timeout: 10m
   path: ./kubernetes/apps/echoes-triage-system/postgres/cluster
   postBuild:
     substitute:
@@ -43,6 +76,8 @@ spec:
     - apiVersion: postgresql.cnpg.io/v1
       kind: Cluster
       current: >-
+        has(status.pluginStatus) &&
+        status.pluginStatus.exists(p, p.name == 'barman-cloud.cloudnative-pg.io') &&
         has(status.readyInstances) && status.readyInstances == spec.instances &&
         status.conditions.exists(c, c.type == 'Ready' && c.status == 'True') &&
         status.conditions.exists(c, c.type == 'ReplicasHealthy' && c.status == 'True')
@@ -70,6 +105,27 @@ spec:
     - apiVersion: postgresql.cnpg.io/v1
       kind: Database
       current: status.observedGeneration == metadata.generation && status.applied
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: echoes-triage-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: triage-archive-schedule
+spec:
+  dependsOn:
+    - name: triage-postgres
+  interval: 1h
+  path: ./kubernetes/apps/echoes-triage-system/postgres/schedule
+  prune: true
+  wait: true
+  healthCheckExprs:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: ScheduledBackup
+      current: has(status.nextScheduleTime) && has(status.lastScheduleTime)
   sourceRef:
     kind: GitRepository
     name: flux-system

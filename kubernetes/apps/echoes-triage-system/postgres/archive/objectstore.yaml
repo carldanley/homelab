@@ -1,0 +1,23 @@
+---
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: triage-archive
+spec:
+  configuration:
+    destinationPath: "s3://${ARCHIVE_BUCKET}"
+    endpointURL: "https://${ARCHIVE_HOST}"
+    s3Credentials:
+      accessKeyId:
+        name: triage-archive-access
+        key: AWS_ACCESS_KEY_ID
+      secretAccessKey:
+        name: triage-archive-access
+        key: AWS_SECRET_ACCESS_KEY
+    data:
+      compression: bzip2
+    wal:
+      compression: bzip2
+      maxParallel: 4
+  # Allow for a preceding daily base, a missed run and cleanup before day 30.
+  retentionPolicy: 26d

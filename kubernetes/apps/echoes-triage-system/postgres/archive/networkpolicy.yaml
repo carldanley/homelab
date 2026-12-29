@@ -1,0 +1,16 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: triage-archive
+spec:
+  endpointSelector:
+    matchLabels:
+      cnpg.io/cluster: triage-postgres
+  egress:
+    - toFQDNs:
+        - matchName: "${ARCHIVE_HOST}"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
