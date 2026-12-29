@@ -32,6 +32,16 @@ spec:
       recordType: CNAME
       targets:
         - "internal.${DOMAIN_14}"
+    - dnsName: "${DOMAIN_18}"
+      recordTTL: 60
+      recordType: CNAME
+      targets:
+        - "internal.${DOMAIN_18}"
+    - dnsName: "${DOMAIN_19}"
+      recordTTL: 60
+      recordType: CNAME
+      targets:
+        - "internal.${DOMAIN_19}"
 ---
 apiVersion: externaldns.k8s.io/v1alpha1
 kind: DNSEndpoint
@@ -66,3 +76,13 @@ spec:
       recordType: CNAME
       targets:
         - "external.${DOMAIN_14}"
+    - dnsName: "${DOMAIN_18}"
+      recordTTL: 60
+      recordType: CNAME
+      targets:
+        - "external.${DOMAIN_18}"
+    - dnsName: "${DOMAIN_19}"
+      recordTTL: 60
+      recordType: CNAME
+      targets:
+        - "external.${DOMAIN_19}"
