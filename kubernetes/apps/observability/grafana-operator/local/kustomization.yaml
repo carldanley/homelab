@@ -1,0 +1,30 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../instance
+  - ./externalsecret.yaml
+patches:
+  - target:
+      kind: Grafana
+      name: grafana
+    patch: |-
+      - op: remove
+        path: /spec/config/auth.generic_oauth/auth_url
+      - op: remove
+        path: /spec/config/auth.generic_oauth/api_url
+      - op: remove
+        path: /spec/config/auth.generic_oauth/token_url
+      - op: remove
+        path: /spec/config/auth.generic_oauth/jwk_set_url
+      - op: test
+        path: /spec/deployment/spec/template/spec/containers/0/name
+        value: grafana
+      - op: add
+        path: /spec/deployment/spec/template/spec/containers/0/envFrom
+        value:
+          - secretRef:
+              name: portal-viewer-endpoints
+      - op: replace
+        path: /spec/deployment/spec/template/metadata/annotations/secret.reloader.stakater.com~1reload
+        value: grafana-secret,portal-viewer-endpoints

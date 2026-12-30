@@ -1,0 +1,42 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: portal-secondary
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: portal-secondary
+  podMetricsEndpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: portal-secondary
+spec:
+  groups:
+    - name: portal-secondary.rules
+      rules:
+        - alert: SecondaryPortalReconciliationLeaderCount
+          expr: |-
+            sum(max by (pod) (portal_reconciliation_leader{namespace="echoes-web-apps"})) != 1
+            or absent(portal_reconciliation_leader{namespace="echoes-web-apps"})
+          for: 90s
+          labels:
+            severity: critical
+          annotations:
+            summary: Expected one active portal reconciliation worker
+            description: Check the workers, database lock and metrics targets before making access changes.
+        - alert: SecondaryPortalAccessReconciliationStalled
+          expr: |-
+            time() - max(portal_reconciliation_last_success_timestamp_seconds{namespace="echoes-web-apps"}) > 90
+            or absent(portal_reconciliation_last_success_timestamp_seconds{namespace="echoes-web-apps"})
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: Portal access reconciliation is overdue or unavailable
+            description: Check the worker and its metrics target. Role removals may take longer than expected.
