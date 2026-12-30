@@ -9,7 +9,6 @@ spec:
     labels:
       app.kubernetes.io/name: *app
   dependsOn:
-    - name: portal-staff
     - name: cert-manager-secrets
       namespace: cert-manager
     - name: cilium-gateway
