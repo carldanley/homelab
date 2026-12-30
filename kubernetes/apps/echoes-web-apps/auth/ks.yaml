@@ -26,6 +26,25 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
+  name: portal-secondary-access
+spec:
+  dependsOn:
+    - name: portal-secondary-database
+      namespace: databases
+  interval: 1h
+  path: ./kubernetes/apps/echoes-web-apps/auth/database
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  # Keep the migration login in the database namespace.
+  targetNamespace: databases
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
   name: portal-secondary
 spec:
   commonMetadata:
@@ -35,7 +54,6 @@ spec:
     - name: portal-secondary-foundation
     - name: portal-secondary-staff
     - name: portal-secondary-access
-      namespace: databases
   interval: 1h
   path: ./kubernetes/apps/echoes-web-apps/auth/app
   postBuild:
