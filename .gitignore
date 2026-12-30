@@ -3,6 +3,7 @@
 /.tmp/
 *.crt
 *.key
+*.[sS][qQ][lL]
 .decrypted~*
 .DS_Store
 Brewfile.lock.json
