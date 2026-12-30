@@ -1,0 +1,49 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../api
+  - ./credentials.yaml
+configMapGenerator:
+  - name: triage-api-proxy
+    behavior: merge
+    files:
+      - intake.locations
+    options:
+      disableNameSuffixHash: true
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+patches:
+  - path: ./mount.yaml
+  - target:
+      kind: HTTPRoute
+      name: triage-internal
+    patch: |-
+      - op: add
+        path: /spec/rules/0/matches/-
+        value:
+          method: POST
+          path:
+            type: Exact
+            value: /v1/cases
+      - op: add
+        path: /spec/rules/0/matches/-
+        value:
+          method: GET
+          path:
+            type: Exact
+            value: /v1/me/cases
+      - op: add
+        path: /spec/rules/0/matches/-
+        value:
+          method: GET
+          path:
+            type: RegularExpression
+            value: '^/v1/cases/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(/attachments/original)?$'
+      - op: add
+        path: /spec/rules/0/matches/-
+        value:
+          method: PUT
+          path:
+            type: RegularExpression
+            value: '^/v1/cases/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/attachments/original$'
