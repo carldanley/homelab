@@ -12,3 +12,16 @@ resources:
   - ./podmonitor.yaml
   - ./prometheusrule.yaml
   - ./pvc.yaml
+replacements:
+  - source:
+      kind: HelmRelease
+      name: portal
+      fieldPath: spec.values.controllers.app.containers.app.env.PORTAL_ORIGIN
+    targets:
+      - select:
+          kind: HelmRelease
+          name: portal
+        fieldPaths:
+          - spec.values.controllers.app.containers.worker.env.PORTAL_ORIGIN
+        options:
+          create: true

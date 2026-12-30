@@ -20,7 +20,7 @@ spec:
         podDisruptionBudget:
           maxUnavailable: 1
         annotations:
-          secret.reloader.stakater.com/reload: "{{ .Release.Name }}-config,{{ .Release.Name }}-launcher,{{ .Release.Name }}-oauth,{{ .Release.Name }}-sso,{{ .Release.Name }}-dashboard,{{ .Release.Name }}-worker,{{ .Release.Name }}-runtime,{{ .Release.Name }}-worker-runtime,{{ .Release.Name }}-state-key"
+          secret.reloader.stakater.com/reload: "{{ .Release.Name }}-local-config,{{ .Release.Name }}-local-launcher,{{ .Release.Name }}-oauth,{{ .Release.Name }}-local-sso,{{ .Release.Name }}-local-worker,{{ .Release.Name }}-runtime,{{ .Release.Name }}-worker-runtime,{{ .Release.Name }}-state-key"
         containers:
           app:
             lifecycle:
@@ -43,12 +43,7 @@ spec:
               PORTAL_TARGET: &target
                 valueFrom:
                   secretKeyRef:
-                    name: "{{ .Release.Name }}-sso"
-                    key: client-id
-              PORTAL_DASHBOARD_SERVICE:
-                valueFrom:
-                  secretKeyRef:
-                    name: "{{ .Release.Name }}-dashboard"
+                    name: "{{ .Release.Name }}-local-sso"
                     key: client-id
               PORTAL_THEME: homelab
               PORTAL_ORIGIN: "https://auth.${DOMAIN_7}"
@@ -182,7 +177,7 @@ spec:
                 readOnly: true
       launcher:
         type: secret
-        name: "{{ .Release.Name }}-launcher"
+        name: "{{ .Release.Name }}-local-launcher"
         defaultMode: 0440
         items:
           - key: launcher.json
@@ -194,7 +189,7 @@ spec:
                 readOnly: true
       config:
         type: secret
-        name: "{{ .Release.Name }}-config"
+        name: "{{ .Release.Name }}-local-config"
         defaultMode: 0440
         items:
           - key: config.json
@@ -213,30 +208,16 @@ spec:
                 readOnly: true
       sso:
         type: secret
-        name: "{{ .Release.Name }}-sso"
+        name: "{{ .Release.Name }}-local-sso"
         defaultMode: 0440
         advancedMounts:
           app:
             app:
               - path: /etc/portal/sso
                 readOnly: true
-      dashboard:
-        type: secret
-        name: "{{ .Release.Name }}-dashboard"
-        defaultMode: 0440
-        items:
-          - key: client-secret
-            path: client-secret
-          - key: allowed-subject
-            path: allowed-subject
-        advancedMounts:
-          app:
-            app:
-              - path: /etc/portal/dashboard
-                readOnly: true
       worker:
         type: secret
-        name: "{{ .Release.Name }}-worker"
+        name: "{{ .Release.Name }}-local-worker"
         defaultMode: 0440
         advancedMounts:
           app:

@@ -28,6 +28,22 @@ spec:
         PORTAL_SIGNIN_PATH: "{{ .PORTAL_SIGNIN_PATH }}"
         PORTAL_RETURN_PATH: "{{ .PORTAL_RETURN_PATH }}"
         PORTAL_HTTP_SECTION: "{{ .PORTAL_HTTP_SECTION }}"
+        PORTAL_SERVICE_ID: "{{ .PORTAL_SERVICE_ID }}"
+        PORTAL_VIEWER_ID: "{{ .PORTAL_VIEWER_ID }}"
+        PORTAL_TOOL_HOST: "{{ .PORTAL_TOOL_HOST }}"
+  data:
+    - secretKey: PORTAL_SERVICE_ID
+      remoteRef:
+        key: portal-secondary-client
+        property: CLIENT_ID
+    - secretKey: PORTAL_VIEWER_ID
+      remoteRef:
+        key: portal-dashboard
+        property: DASHBOARD_CLIENT_ID
+    - secretKey: PORTAL_TOOL_HOST
+      remoteRef:
+        key: portal-secondary-access
+        property: TOOL_HOST
   dataFrom:
     - extract:
         key: portal-settings
