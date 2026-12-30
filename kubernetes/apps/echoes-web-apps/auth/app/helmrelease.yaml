@@ -20,7 +20,7 @@ spec:
         podDisruptionBudget:
           maxUnavailable: 1
         annotations:
-          secret.reloader.stakater.com/reload: "{{ .Release.Name }}-staff-policy,{{ .Release.Name }}-staff-client,{{ .Release.Name }}-signing,{{ .Release.Name }}-staff-server,{{ .Release.Name }}-launcher,{{ .Release.Name }}-oauth,{{ .Release.Name }}-runtime,{{ .Release.Name }}-state-key,{{ .Release.Name }}-worker"
+          secret.reloader.stakater.com/reload: "{{ .Release.Name }}-local-policy,{{ .Release.Name }}-staff-client,{{ .Release.Name }}-signing,{{ .Release.Name }}-staff-server,{{ .Release.Name }}-local-launcher,{{ .Release.Name }}-oauth,{{ .Release.Name }}-runtime,{{ .Release.Name }}-state-key,{{ .Release.Name }}-worker,{{ .Release.Name }}-worker-runtime,{{ .Release.Name }}-client,{{ .Release.Name }}-dashboard,{{ .Release.Name }}-access"
         containers:
           app:
             lifecycle:
@@ -32,12 +32,23 @@ spec:
               tag: v0.4.31@sha256:9f905838b8c942695455d06efc5491cfc1936f37da77e4d9a4578c39dae33ae5
               pullPolicy: IfNotPresent
             args:
-              - -membership-only
+              - -sso-service
+              - $(PORTAL_TARGET)
               - -config
               - /etc/portal/policy/config.json
               - -launcher
               - /etc/portal/policy/launcher.json
             env:
+              PORTAL_TARGET: &target
+                valueFrom:
+                  secretKeyRef:
+                    name: portal-secondary-client
+                    key: client-id
+              PORTAL_DASHBOARD_SERVICE:
+                valueFrom:
+                  secretKeyRef:
+                    name: portal-secondary-dashboard
+                    key: client-id
               PORTAL_DATABASE_DIR: /etc/portal/database
               PORTAL_STAFF_DIR: /etc/portal/staff
               PORTAL_HOOK_DIR: /etc/portal/hooks
@@ -83,11 +94,19 @@ spec:
                 sleep:
                   seconds: 18
             image: *image
+            ports:
+              - name: metrics
+                containerPort: 7418
+                protocol: TCP
             args:
               - -worker
-              - -membership-only
+              - -sso-service
+              - $(PORTAL_TARGET)
               - -config
               - /etc/portal/policy/config.json
+            env:
+              PORTAL_TARGET: *target
+              PORTAL_WORKER_DATABASE_DIR: /etc/portal/database
             resources:
               requests:
                 cpu: 10m
@@ -158,16 +177,37 @@ spec:
               - path: /etc/portal/database
                 readOnly: true
       signing:
-        type: secret
-        name: "{{ .Release.Name }}-signing"
+        type: projected
         defaultMode: 0440
-        items:
-          - key: signing.pem
-            path: signing.pem
+        sources:
+          - secret:
+              name: portal-secondary-signing
+              items:
+                - key: signing.pem
+                  path: signing.pem
+          - secret:
+              name: portal-secondary-client
+              items:
+                - key: client-secret
+                  path: client-secret
         advancedMounts:
           app:
             app:
               - path: /etc/portal/sso
+                readOnly: true
+      dashboard:
+        type: secret
+        name: portal-secondary-dashboard
+        defaultMode: 0440
+        items:
+          - key: client-secret
+            path: client-secret
+          - key: allowed-subject
+            path: allowed-subject
+        advancedMounts:
+          app:
+            app:
+              - path: /etc/portal/dashboard
                 readOnly: true
       clients:
         type: secret
@@ -229,12 +269,12 @@ spec:
         defaultMode: 0440
         sources:
           - secret:
-              name: "{{ .Release.Name }}-staff-policy"
+              name: "{{ .Release.Name }}-local-policy"
               items:
                 - key: config.json
                   path: config.json
           - secret:
-              name: "{{ .Release.Name }}-launcher"
+              name: "{{ .Release.Name }}-local-launcher"
               items:
                 - key: launcher.json
                   path: launcher.json
@@ -245,7 +285,7 @@ spec:
                 readOnly: true
       worker-policy:
         type: secret
-        name: "{{ .Release.Name }}-staff-policy"
+        name: "{{ .Release.Name }}-local-policy"
         defaultMode: 0440
         items:
           - key: config.json
@@ -265,16 +305,39 @@ spec:
               - path: /etc/portal/oauth
                 readOnly: true
       worker:
-        type: secret
-        name: "{{ .Release.Name }}-worker"
+        type: projected
         defaultMode: 0440
-        items:
-          - key: bot-token
-            path: bot-token
+        sources:
+          - secret:
+              name: portal-secondary-worker
+              items:
+                - key: bot-token
+                  path: bot-token
+          - secret:
+              name: portal-secondary-access
+              items:
+                - key: config.json
+                  path: config.json
+                - key: api-token
+                  path: api-token
         advancedMounts:
           app:
             worker:
               - path: /etc/portal/worker
+                readOnly: true
+      worker-database:
+        type: secret
+        name: portal-secondary-worker-runtime
+        defaultMode: 0440
+        items:
+          - key: url
+            path: url
+          - key: ca.crt
+            path: ca.crt
+        advancedMounts:
+          app:
+            worker:
+              - path: /etc/portal/database
                 readOnly: true
       socket:
         type: emptyDir
