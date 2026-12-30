@@ -20,7 +20,7 @@ spec:
         podDisruptionBudget:
           maxUnavailable: 1
         annotations:
-          secret.reloader.stakater.com/reload: "{{ .Release.Name }}-launcher,{{ .Release.Name }}-oauth,{{ .Release.Name }}-runtime,{{ .Release.Name }}-state-key,{{ .Release.Name }}-worker"
+          secret.reloader.stakater.com/reload: "{{ .Release.Name }}-staff-policy,{{ .Release.Name }}-staff-client,{{ .Release.Name }}-staff-server,{{ .Release.Name }}-launcher,{{ .Release.Name }}-oauth,{{ .Release.Name }}-runtime,{{ .Release.Name }}-state-key,{{ .Release.Name }}-worker"
         containers:
           app:
             lifecycle:
@@ -39,6 +39,8 @@ spec:
               - /etc/portal/policy/launcher.json
             env:
               PORTAL_DATABASE_DIR: /etc/portal/database
+              PORTAL_STAFF_DIR: /etc/portal/staff
+              PORTAL_HOOK_DIR: /etc/portal/hooks
               PORTAL_THEME: "${PORTAL_SITE_THEME}"
               PORTAL_ORIGIN: "https://${PORTAL_SITE_HOST}"
               PORTAL_PUBLIC_DOMAIN: "${PORTAL_SITE_ZONE}"
@@ -121,10 +123,17 @@ spec:
 
     service:
       app:
+        forceRename: portal-secondary
         controller: app
         ports:
           http:
             port: *port
+
+      staff:
+        controller: app
+        ports:
+          https:
+            port: 7419
 
     persistence:
       database:
@@ -148,15 +157,75 @@ spec:
             app:
               - path: /etc/portal/database
                 readOnly: true
-      config:
+      clients:
         type: secret
-        name: "{{ .Release.Name }}-launcher"
+        name: "{{ .Release.Name }}-staff-client"
         defaultMode: 0440
         items:
-          - key: config.json
-            path: config.json
-          - key: launcher.json
-            path: launcher.json
+          - key: subject-key
+            path: subject-key
+          - key: client-secret
+            path: echoes-triage.secret
+        advancedMounts:
+          app:
+            app:
+              - path: /etc/portal/clients
+                readOnly: true
+      staff:
+        type: projected
+        defaultMode: 0440
+        sources:
+          - secret:
+              name: "{{ .Release.Name }}-staff-server"
+              items:
+                - key: tls.crt
+                  path: server.crt
+                - key: tls.key
+                  path: server.key
+          - secret:
+              name: "{{ .Release.Name }}-staff-client"
+              items:
+                - key: client-ca.crt
+                  path: client-ca.crt
+        advancedMounts:
+          app:
+            app:
+              - path: /etc/portal/staff
+                readOnly: true
+      hooks:
+        type: secret
+        name: "{{ .Release.Name }}-staff-client"
+        defaultMode: 0440
+        items:
+          - key: url
+            path: url
+          - key: project
+            path: project
+          - key: key-id
+            path: key-id
+          - key: secret
+            path: secret
+          - key: client-ca.crt
+            path: ca.crt
+        advancedMounts:
+          app:
+            app:
+              - path: /etc/portal/hooks
+                readOnly: true
+      config:
+        type: projected
+        defaultMode: 0440
+        sources:
+          - secret:
+              name: "{{ .Release.Name }}-staff-policy"
+              items:
+                - key: config.json
+                  path: config.json
+          - secret:
+              name: "{{ .Release.Name }}-launcher"
+              items:
+                - key: launcher.json
+                  path: launcher.json
         advancedMounts:
           app:
             app:
@@ -164,7 +233,7 @@ spec:
                 readOnly: true
       worker-policy:
         type: secret
-        name: "{{ .Release.Name }}-launcher"
+        name: "{{ .Release.Name }}-staff-policy"
         defaultMode: 0440
         items:
           - key: config.json

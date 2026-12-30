@@ -1,0 +1,74 @@
+---
+# Rotate the Job name for a new grant revision. Keep completed Jobs for Flux.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: portal-secondary-access-v1
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 180
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: portal-secondary-access
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 26
+        runAsGroup: 26
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: grants
+          image: ghcr.io/cloudnative-pg/postgresql:17.12-minimal-trixie@sha256:9f6f30c5471cb84b79178a22c199ab0849dab41f2a167d7b454678b376a5cc8e
+          command: ["/usr/bin/psql"]
+          args: ["-X", "--no-password", "--set=ON_ERROR_STOP=1", "--file=/etc/grants/grants.sql"]
+          env:
+            - name: PGHOST
+              value: postgres-rw
+            - name: PGDATABASE
+              value: portal_secondary
+            - name: PGUSER
+              value: portal_secondary_migrate
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: portal-secondary-migrate
+                  key: password
+            - name: PGSSLMODE
+              value: verify-full
+            - name: PGSSLROOTCERT
+              value: /etc/database/ca.crt
+            - name: PGCONNECT_TIMEOUT
+              value: "10"
+          volumeMounts:
+            - name: ca
+              mountPath: /etc/database
+              readOnly: true
+            - name: grants
+              mountPath: /etc/grants
+              readOnly: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+      volumes:
+        - name: ca
+          secret:
+            secretName: postgres-ca
+            items:
+              - key: ca.crt
+                path: ca.crt
+        - name: grants
+          configMap:
+            name: portal-secondary-access
