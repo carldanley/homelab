@@ -2,7 +2,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: triage-schema-verify-rc-114
+  name: triage-schema-rc-118
 spec:
   backoffLimit: 1
   activeDeadlineSeconds: 600
@@ -11,7 +11,7 @@ spec:
       labels:
         app.kubernetes.io/name: triage-schema
         app.kubernetes.io/part-of: triage
-        app.kubernetes.io/version: v0.1.0-rc.114
+        app.kubernetes.io/version: v0.1.0-rc.118
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
@@ -27,9 +27,36 @@ spec:
         runAsGroup: 65532
         seccompProfile:
           type: RuntimeDefault
+      initContainers:
+        - name: migrate
+          image: &candidate git.${DOMAIN_7}/${TRIAGE_IMAGE_OWNER}/triage-api:v0.1.0-rc.118@sha256:85ea11a06558aa25f4e26fd09a702593003deee55b9f776b77349496d79d66d7
+          args: ["migrate"]
+          env:
+            - name: TRIAGE_MODE
+              value: identity-portal
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: triage-migrate-connection
+                  key: DATABASE_URL
+          volumeMounts:
+            - name: migration-ca
+              mountPath: /etc/triage/database
+              readOnly: true
+          securityContext: &restricted
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources: &resources
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
       containers:
         - name: verify
-          image: git.${DOMAIN_7}/${TRIAGE_IMAGE_OWNER}/triage-api:v0.1.0-rc.114@sha256:7d8dd98207f2f91178acf39bc19b521e93ea3e0ed71d2982dfc0c2db8afbd712
+          image: *candidate
           args: ["check-database"]
           env:
             - name: TRIAGE_MODE
@@ -43,18 +70,15 @@ spec:
             - name: runtime-ca
               mountPath: /etc/triage/database
               readOnly: true
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop: [ALL]
-          resources:
-            requests:
-              cpu: 50m
-              memory: 64Mi
-            limits:
-              memory: 256Mi
+          securityContext: *restricted
+          resources: *resources
       volumes:
+        - name: migration-ca
+          secret:
+            secretName: triage-migrate-connection
+            items:
+              - key: ca.crt
+                path: ca.crt
         - name: runtime-ca
           secret:
             secretName: triage-runtime-connection

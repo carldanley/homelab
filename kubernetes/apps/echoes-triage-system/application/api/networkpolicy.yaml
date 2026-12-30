@@ -15,8 +15,8 @@ spec:
               protocol: TCP
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: identity
-            k8s:app.kubernetes.io/instance: portal
+            k8s:io.kubernetes.pod.namespace: echoes-web-apps
+            k8s:app.kubernetes.io/instance: portal-secondary
       toPorts:
         - ports:
             - port: "8443"
@@ -45,8 +45,8 @@ spec:
           rules:
             dns:
               - matchName: triage-postgres-rw.echoes-triage-system.svc.cluster.local
-              - matchName: portal-staff.identity.svc.cluster.local
-              - matchName: "auth.${DOMAIN_7}"
+              - matchName: portal-secondary-staff.echoes-web-apps.svc.cluster.local
+              - matchName: "auth.${DOMAIN_12}"
     - toEndpoints:
         - matchLabels:
             cnpg.io/cluster: triage-postgres
@@ -57,8 +57,8 @@ spec:
               protocol: TCP
     - toEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: identity
-            k8s:app.kubernetes.io/instance: portal
+            k8s:io.kubernetes.pod.namespace: echoes-web-apps
+            k8s:app.kubernetes.io/instance: portal-secondary
       toPorts:
         - ports:
             # The internal HTTPS Gateway also checks the resolved backend.
