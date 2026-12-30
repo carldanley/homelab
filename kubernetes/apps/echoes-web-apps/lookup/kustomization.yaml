@@ -1,0 +1,23 @@
+---
+# Opt in only after the pinned release supports this process and
+# PORTAL_LOOKUP_HOST is available for substitution.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../auth/app
+  - ./certificates.yaml
+  - ./credentials.yaml
+  - ./helmrelease.yaml
+  - ./networkpolicy.yaml
+replacements:
+  # Reuse the reviewed repository and digest on every upgrade.
+  - source:
+      kind: HelmRelease
+      name: portal-secondary
+      fieldPath: spec.values.controllers.app.containers.app.image
+    targets:
+      - select:
+          kind: HelmRelease
+          name: portal-lookup
+        fieldPaths:
+          - spec.values.controllers.app.containers.app.image
