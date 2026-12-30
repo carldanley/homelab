@@ -9,6 +9,7 @@ resources:
   - ./foundation/ks.yaml
   - ./postgres/ks.yaml
   - ./application/ks.yaml
+  - ./rehearsal/ks.yaml
 patches:
   - target:
       kind: Namespace
