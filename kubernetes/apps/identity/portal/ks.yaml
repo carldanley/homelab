@@ -9,6 +9,7 @@ spec:
     labels:
       app.kubernetes.io/name: *app
   dependsOn:
+    - name: portal-staff
     - name: cert-manager-secrets
       namespace: cert-manager
     - name: cilium-gateway
@@ -36,3 +37,27 @@ spec:
     namespace: flux-system
   targetNamespace: *namespace
   wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: portal-staff
+spec:
+  dependsOn:
+    - name: onepassword-store
+      namespace: external-secrets
+    - name: cert-manager-secrets
+      namespace: cert-manager
+  interval: 1h
+  path: ./kubernetes/apps/identity/portal/staff
+  prune: true
+  wait: true
+  healthCheckExprs:
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      current: status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: identity

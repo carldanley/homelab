@@ -98,3 +98,56 @@ spec:
     name: flux-system
     namespace: flux-system
   targetNamespace: echoes-triage-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: triage-identity
+spec:
+  dependsOn:
+    - name: onepassword-store
+      namespace: external-secrets
+    - name: cert-manager-secrets
+      namespace: cert-manager
+  interval: 1h
+  path: ./kubernetes/apps/echoes-triage-system/application/identity
+  prune: true
+  wait: true
+  healthCheckExprs:
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      current: status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: echoes-triage-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: triage-api
+spec:
+  dependsOn:
+    - name: triage-identity
+    - name: triage-schema
+    - name: triage-evidence-egress
+    - name: portal
+      namespace: identity
+  interval: 1h
+  path: ./kubernetes/apps/echoes-triage-system/application/api
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: domains-secret
+        optional: false
+      - kind: Secret
+        name: triage-registry-settings
+        optional: false
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: echoes-triage-system

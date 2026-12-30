@@ -1,0 +1,55 @@
+---
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: triage-internal
+  labels:
+    dns.homelab/external: "false"
+spec:
+  endpoints:
+    - dnsName: "triage.${DOMAIN_12}"
+      recordTTL: 60
+      recordType: CNAME
+      targets:
+        - "internal.${DOMAIN_12}"
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: triage-internal
+  annotations:
+    gatus.home-operations.com/enabled: "false"
+spec:
+  hostnames:
+    - "triage.${DOMAIN_12}"
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: internal-10-14
+      namespace: kube-system
+      sectionName: domain-12-subdomain-https
+  rules:
+    - matches:
+        - method: POST
+          path:
+            type: Exact
+            value: /v1/auth/staff/logins
+        - method: GET
+          path:
+            type: Exact
+            value: /v1/auth/staff/callback
+        - method: POST
+          path:
+            type: Exact
+            value: /v1/sessions
+        - method: DELETE
+          path:
+            type: Exact
+            value: /v1/sessions/current
+        - method: GET
+          path:
+            type: Exact
+            value: /v1/me
+      backendRefs:
+        - name: triage-api
+          port: 8080
