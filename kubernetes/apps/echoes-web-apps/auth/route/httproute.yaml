@@ -86,6 +86,22 @@ spec:
             type: Exact
             value: /logout
           method: POST
+        - path:
+            type: Exact
+            value: /authorize
+          method: GET
+          queryParams:
+            - type: Exact
+              name: client_id
+              value: "${PORTAL_SERVICE_ID}"
+        - path:
+            type: Exact
+            value: /authorize
+          method: GET
+          queryParams:
+            - type: Exact
+              name: client_id
+              value: "${PORTAL_VIEWER_ID}"
       filters:
         - type: ResponseHeaderModifier
           responseHeaderModifier:

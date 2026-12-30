@@ -5,3 +5,19 @@ resources:
   - ./externalsecret.yaml
   - ./networkpolicy.yaml
   - ./helmrelease.yaml
+  - ./credentials.yaml
+  - ./access.yaml
+  - ./monitoring.yaml
+replacements:
+  - source:
+      kind: HelmRelease
+      name: portal-secondary
+      fieldPath: spec.values.controllers.app.containers.app.env.PORTAL_ORIGIN
+    targets:
+      - select:
+          kind: HelmRelease
+          name: portal-secondary
+        fieldPaths:
+          - spec.values.controllers.app.containers.worker.env.PORTAL_ORIGIN
+        options:
+          create: true

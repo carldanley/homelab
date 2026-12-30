@@ -33,6 +33,10 @@ spec:
             type: Exact
             value: /token
           method: POST
+        - path:
+            type: Exact
+            value: /userinfo
+          method: GET
       filters:
         - type: ResponseHeaderModifier
           responseHeaderModifier:
