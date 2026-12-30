@@ -12,7 +12,8 @@ spec:
   values:
     controllers:
       app:
-        replicas: 2
+        # Hold writers until the offline change is verified.
+        replicas: 0
         strategy: RollingUpdate
         rollingUpdate:
           maxSurge: 1
