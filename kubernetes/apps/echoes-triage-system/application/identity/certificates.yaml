@@ -1,0 +1,52 @@
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: triage-service-issuer
+spec:
+  ca:
+    secretName: triage-service-issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: triage-staff-client
+spec:
+  secretName: triage-staff-client
+  issuerRef:
+    kind: Issuer
+    name: triage-service-issuer
+  duration: 2160h
+  renewBefore: 720h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - digital signature
+    - client auth
+  uris:
+    - spiffe://echoes/triage
+  additionalOutputFormats:
+    - type: CombinedPEM
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: triage-hook-server
+spec:
+  secretName: triage-hook-server
+  issuerRef:
+    kind: Issuer
+    name: triage-service-issuer
+  duration: 2160h
+  renewBefore: 720h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - digital signature
+    - server auth
+  dnsNames:
+    - triage-api.echoes-triage-system.svc.cluster.local

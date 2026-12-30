@@ -1,0 +1,87 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: triage-api
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: triage-api
+  ingress:
+    - fromEntities: [ingress]
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: identity
+            k8s:app.kubernetes.io/instance: portal
+      toPorts:
+        - ports:
+            - port: "8443"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            k8s:app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: /metrics
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchName: triage-postgres-rw.echoes-triage-system.svc.cluster.local
+              - matchName: portal-staff.identity.svc.cluster.local
+              - matchName: "auth.${DOMAIN_7}"
+    - toEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: triage-postgres
+            cnpg.io/instanceRole: primary
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: identity
+            k8s:app.kubernetes.io/instance: portal
+      toPorts:
+        - ports:
+            # The internal HTTPS Gateway also checks the resolved backend.
+            - port: "7417"
+              protocol: TCP
+            - port: "7419"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: triage-api-database
+spec:
+  endpointSelector:
+    matchLabels:
+      cnpg.io/cluster: triage-postgres
+      cnpg.io/instanceRole: primary
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/part-of: triage
+            app.kubernetes.io/instance: triage-api
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
