@@ -13,6 +13,7 @@ spec:
       data:
         PORTAL_IMAGE_REPOSITORY: "{{ .PORTAL_IMAGE_REPOSITORY }}"
         PORTAL_PULL_IDENTITY: "{{ .PORTAL_PULL_IDENTITY }}"
+        PORTAL_LOOKUP_HOST: "{{ .PORTAL_LOOKUP_HOST }}"
         PORTAL_PROVIDER_HOST: "{{ .PORTAL_PROVIDER_HOST }}"
         PORTAL_MEDIA_HOST: "{{ .PORTAL_MEDIA_HOST }}"
         PORTAL_REGISTRY_HOST: "{{ .PORTAL_REGISTRY_HOST }}"
@@ -28,6 +29,11 @@ spec:
         PORTAL_SIGNIN_PATH: "{{ .PORTAL_SIGNIN_PATH }}"
         PORTAL_RETURN_PATH: "{{ .PORTAL_RETURN_PATH }}"
         PORTAL_HTTP_SECTION: "{{ .PORTAL_HTTP_SECTION }}"
+  data:
+    - secretKey: PORTAL_LOOKUP_HOST
+      remoteRef:
+        key: portal-lookup-policy
+        property: HOST
   dataFrom:
     - extract:
         key: portal-settings

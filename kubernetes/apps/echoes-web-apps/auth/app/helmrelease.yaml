@@ -29,7 +29,7 @@ spec:
                   seconds: 3
             image: &image
               repository: ${PORTAL_REGISTRY_HOST}/${PORTAL_IMAGE_REPOSITORY}
-              tag: v0.4.28@sha256:532fb33a30699f43d2245a40911071a550f46bb9313769ac7bcfc371462469b8
+              tag: v0.4.29@sha256:22d07d74eda3717e0db961e316c3d663d4e622428804c4314caa67726542c608
               pullPolicy: IfNotPresent
             args:
               - -membership-only
