@@ -65,7 +65,7 @@ spec:
             - name: tmp
               mountPath: /tmp
         - name: prepare
-          image: &candidate git.${DOMAIN_7}/${TRIAGE_IMAGE_OWNER}/server-api@sha256:${ISOLATED_CHECK_DIGEST}
+          image: &candidate git.${DOMAIN_7}/${TRIAGE_IMAGE_OWNER}/server-api:v0.12.0@sha256:ae62e5163abcaa6c7e42a44c653d0235a56e0d9100c3c46700dbde0984a0c806
           args: ["migrate"]
           env:
             - &connection
