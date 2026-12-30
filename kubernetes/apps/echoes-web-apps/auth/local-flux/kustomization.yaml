@@ -4,34 +4,6 @@ kind: Component
 # Opt in at the namespace root after preparing the database and clients.
 patches:
   - target:
-      kind: ExternalSecret
-      name: portal-secondary-settings
-    patch: |-
-      - op: add
-        path: /spec/data
-        value:
-          - secretKey: PORTAL_SERVICE_ID
-            remoteRef:
-              key: portal-secondary-client
-              property: CLIENT_ID
-          - secretKey: PORTAL_VIEWER_ID
-            remoteRef:
-              key: portal-dashboard
-              property: DASHBOARD_CLIENT_ID
-          - secretKey: PORTAL_TOOL_HOST
-            remoteRef:
-              key: portal-secondary-access
-              property: TOOL_HOST
-      - op: add
-        path: /spec/target/template/data/PORTAL_SERVICE_ID
-        value: "{{ .PORTAL_SERVICE_ID }}"
-      - op: add
-        path: /spec/target/template/data/PORTAL_VIEWER_ID
-        value: "{{ .PORTAL_VIEWER_ID }}"
-      - op: add
-        path: /spec/target/template/data/PORTAL_TOOL_HOST
-        value: "{{ .PORTAL_TOOL_HOST }}"
-  - target:
       kind: Kustomization
       name: portal-secondary
     patch: |-
