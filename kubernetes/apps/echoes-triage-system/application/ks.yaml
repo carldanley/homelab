@@ -132,10 +132,35 @@ spec:
     - name: triage-identity
     - name: triage-schema
     - name: triage-evidence-egress
-    - name: portal
-      namespace: identity
+    - name: portal-secondary-route
+      namespace: echoes-web-apps
   interval: 1h
   path: ./kubernetes/apps/echoes-triage-system/application/api
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: domains-secret
+        optional: false
+      - kind: Secret
+        name: triage-registry-settings
+        optional: false
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: echoes-triage-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: triage-identity-transition
+spec:
+  dependsOn:
+    - name: triage-api
+  interval: 1h
+  path: ./kubernetes/apps/echoes-triage-system/application/transition
   postBuild:
     substituteFrom:
       - kind: Secret
