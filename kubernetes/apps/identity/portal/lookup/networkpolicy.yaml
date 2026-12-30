@@ -1,0 +1,29 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: portal-lookup
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: portal
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchName: "${PORTAL_LOOKUP_HOST}"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: echoes-web-apps
+            k8s:app.kubernetes.io/instance: portal-lookup
+      toPorts:
+        - ports:
+            - port: "7420"
+              protocol: TCP
