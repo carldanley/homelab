@@ -20,6 +20,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Reject database scripts in reachable history
+        shell: bash
+        run: |
+          match=$(git rev-list --full-history --max-count=1 HEAD -- ':(icase,glob)**/*.sql')
+          if [[ -n "$match" ]]; then
+            echo "::error::Keep database scripts in private application repositories."
+            exit 1
+          fi
+
       - name: Check files and commit messages without printing matches
         env:
           PRIVATE_DOMAIN: ${{ secrets.PRIVATE_DOMAIN }}
