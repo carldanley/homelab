@@ -20,7 +20,7 @@ spec:
         podDisruptionBudget:
           maxUnavailable: 1
         annotations:
-          secret.reloader.stakater.com/reload: "{{ .Release.Name }}-staff-policy,{{ .Release.Name }}-staff-client,{{ .Release.Name }}-staff-server,{{ .Release.Name }}-launcher,{{ .Release.Name }}-oauth,{{ .Release.Name }}-sso,{{ .Release.Name }}-dashboard,{{ .Release.Name }}-worker,{{ .Release.Name }}-runtime,{{ .Release.Name }}-worker-runtime,{{ .Release.Name }}-state-key"
+          secret.reloader.stakater.com/reload: "{{ .Release.Name }}-config,{{ .Release.Name }}-launcher,{{ .Release.Name }}-oauth,{{ .Release.Name }}-sso,{{ .Release.Name }}-dashboard,{{ .Release.Name }}-worker,{{ .Release.Name }}-runtime,{{ .Release.Name }}-worker-runtime,{{ .Release.Name }}-state-key"
         containers:
           app:
             lifecycle:
@@ -40,8 +40,6 @@ spec:
               - /etc/portal/launcher/launcher.json
             env:
               PORTAL_DATABASE_DIR: /etc/portal/database
-              PORTAL_STAFF_DIR: /etc/portal/staff
-              PORTAL_HOOK_DIR: /etc/portal/hooks
               PORTAL_TARGET: &target
                 valueFrom:
                   secretKeyRef:
@@ -142,17 +140,10 @@ spec:
 
     service:
       app:
-        forceRename: portal
         controller: app
         ports:
           http:
             port: *port
-
-      staff:
-        controller: app
-        ports:
-          https:
-            port: 7419
 
     route:
       internal:
@@ -189,61 +180,6 @@ spec:
             app:
               - path: /etc/portal/database
                 readOnly: true
-      clients:
-        type: secret
-        name: "{{ .Release.Name }}-staff-client"
-        defaultMode: 0440
-        items:
-          - key: subject-key
-            path: subject-key
-          - key: client-secret
-            path: echoes-triage.secret
-        advancedMounts:
-          app:
-            app:
-              - path: /etc/portal/clients
-                readOnly: true
-      staff:
-        type: projected
-        defaultMode: 0440
-        sources:
-          - secret:
-              name: "{{ .Release.Name }}-staff-server"
-              items:
-                - key: tls.crt
-                  path: server.crt
-                - key: tls.key
-                  path: server.key
-          - secret:
-              name: "{{ .Release.Name }}-staff-client"
-              items:
-                - key: client-ca.crt
-                  path: client-ca.crt
-        advancedMounts:
-          app:
-            app:
-              - path: /etc/portal/staff
-                readOnly: true
-      hooks:
-        type: secret
-        name: "{{ .Release.Name }}-staff-client"
-        defaultMode: 0440
-        items:
-          - key: url
-            path: url
-          - key: project
-            path: project
-          - key: key-id
-            path: key-id
-          - key: secret
-            path: secret
-          - key: client-ca.crt
-            path: ca.crt
-        advancedMounts:
-          app:
-            app:
-              - path: /etc/portal/hooks
-                readOnly: true
       launcher:
         type: secret
         name: "{{ .Release.Name }}-launcher"
@@ -258,7 +194,7 @@ spec:
                 readOnly: true
       config:
         type: secret
-        name: "{{ .Release.Name }}-staff-policy"
+        name: "{{ .Release.Name }}-config"
         defaultMode: 0440
         items:
           - key: config.json

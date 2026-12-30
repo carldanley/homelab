@@ -8,14 +8,6 @@ spec:
     matchLabels:
       app.kubernetes.io/instance: portal
   ingress:
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: echoes-triage-system
-            k8s:app.kubernetes.io/instance: triage-api
-      toPorts:
-        - ports:
-            - port: "7419"
-              protocol: TCP
     - fromEntities:
         - ingress
       toPorts:
@@ -45,21 +37,12 @@ spec:
               protocol: ANY
           rules:
             dns:
-              - matchName: triage-api.echoes-triage-system.svc.cluster.local
               - matchName: "${PORTAL_PROVIDER_HOST}"
               - matchName: "${PORTAL_PROVIDER_HOST}.identity.svc.cluster.local"
               - matchName: "${PORTAL_MEDIA_HOST}"
               - matchName: "${PORTAL_MEDIA_HOST}.identity.svc.cluster.local"
               - matchName: "git.${DOMAIN_7}"
               - matchName: "git.${DOMAIN_7}.identity.svc.cluster.local"
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: echoes-triage-system
-            k8s:app.kubernetes.io/instance: triage-api
-      toPorts:
-        - ports:
-            - port: "8443"
-              protocol: TCP
     - toEndpoints:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": forgejo-system
