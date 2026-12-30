@@ -20,18 +20,19 @@ spec:
         podDisruptionBudget:
           maxUnavailable: 1
         annotations:
-          secret.reloader.stakater.com/reload: "{{ .Release.Name }}-launcher,{{ .Release.Name }}-oauth,{{ .Release.Name }}-runtime,{{ .Release.Name }}-state-key"
+          secret.reloader.stakater.com/reload: "{{ .Release.Name }}-launcher,{{ .Release.Name }}-oauth,{{ .Release.Name }}-runtime,{{ .Release.Name }}-state-key,{{ .Release.Name }}-worker"
         containers:
           app:
             lifecycle:
               preStop:
                 sleep:
                   seconds: 3
-            image:
+            image: &image
               repository: ${PORTAL_REGISTRY_HOST}/${PORTAL_IMAGE_REPOSITORY}
               tag: v0.4.28@sha256:532fb33a30699f43d2245a40911071a550f46bb9313769ac7bcfc371462469b8
               pullPolicy: IfNotPresent
             args:
+              - -membership-only
               - -config
               - /etc/portal/policy/config.json
               - -launcher
@@ -68,12 +69,30 @@ spec:
                 memory: 32Mi
               limits:
                 memory: 64Mi
-            securityContext:
+            securityContext: &containerSecurity
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
               capabilities:
                 drop:
                   - ALL
+          worker:
+            lifecycle:
+              preStop:
+                sleep:
+                  seconds: 18
+            image: *image
+            args:
+              - -worker
+              - -membership-only
+              - -config
+              - /etc/portal/policy/config.json
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 64Mi
+            securityContext: *containerSecurity
 
     defaultPodOptions:
       automountServiceAccountToken: false
@@ -138,9 +157,23 @@ spec:
             path: config.json
           - key: launcher.json
             path: launcher.json
-        globalMounts:
-          - path: /etc/portal/policy
-            readOnly: true
+        advancedMounts:
+          app:
+            app:
+              - path: /etc/portal/policy
+                readOnly: true
+      worker-policy:
+        type: secret
+        name: "{{ .Release.Name }}-launcher"
+        defaultMode: 0440
+        items:
+          - key: config.json
+            path: config.json
+        advancedMounts:
+          app:
+            worker:
+              - path: /etc/portal/policy
+                readOnly: true
       oauth:
         type: secret
         name: "{{ .Release.Name }}-oauth"
@@ -150,3 +183,21 @@ spec:
             app:
               - path: /etc/portal/oauth
                 readOnly: true
+      worker:
+        type: secret
+        name: "{{ .Release.Name }}-worker"
+        defaultMode: 0440
+        items:
+          - key: bot-token
+            path: bot-token
+        advancedMounts:
+          app:
+            worker:
+              - path: /etc/portal/worker
+                readOnly: true
+      socket:
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 1Mi
+        globalMounts:
+          - path: /run/portal
