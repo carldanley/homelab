@@ -8,3 +8,5 @@ components:
 resources:
   - ./cloudnative-pg/ks.yaml
   - ./mariadb-operator/ks.yaml
+  - ../identity/portal/database/flux
+  - ../echoes-web-apps/auth/database/flux
