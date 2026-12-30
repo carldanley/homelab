@@ -1,0 +1,214 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: triage-api
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  values:
+    controllers:
+      app:
+        replicas: 2
+        strategy: RollingUpdate
+        rollingUpdate:
+          maxSurge: 1
+          maxUnavailable: 0
+        podDisruptionBudget:
+          maxUnavailable: 1
+        annotations:
+          secret.reloader.stakater.com/reload: triage-runtime-connection,triage-identity,triage-staff-client,triage-hook-server,triage-evidence
+          configmap.reloader.stakater.com/reload: triage-api-proxy
+        containers:
+          app:
+            image:
+              repository: git.${DOMAIN_7}/${TRIAGE_IMAGE_OWNER}/triage-api
+              tag: v0.1.0-rc.114@sha256:7d8dd98207f2f91178acf39bc19b521e93ea3e0ed71d2982dfc0c2db8afbd712
+              pullPolicy: IfNotPresent
+            env:
+              TRIAGE_MODE: identity-portal
+              TRIAGE_PORT: "18080"
+              TRIAGE_SHOP_PORT: "18081"
+              TRIAGE_IDENTITY_DIR: /etc/triage/identity
+              TRIAGE_R2_DIR: /etc/triage/evidence
+              DATABASE_URL:
+                valueFrom:
+                  secretKeyRef:
+                    name: triage-runtime-connection
+                    key: DATABASE_URL
+            lifecycle: &drain
+              preStop:
+                sleep:
+                  seconds: 5
+            probes:
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command: [/usr/local/bin/triage-api, probe]
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 2
+            resources:
+              requests:
+                cpu: 50m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
+            securityContext: &locked
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: [ALL]
+          proxy:
+            image:
+              repository: docker.io/nginxinc/nginx-unprivileged
+              tag: 1.30.6-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+              pullPolicy: IfNotPresent
+            command: [/usr/sbin/nginx]
+            args: [-c, /etc/proxy/nginx.conf, -g, "daemon off;"]
+            ports:
+              - name: metrics
+                containerPort: 9090
+            lifecycle: *drain
+            probes:
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /readyz
+                    port: 9090
+                  periodSeconds: 5
+                  timeoutSeconds: 3
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /livez
+                    port: 9090
+                  periodSeconds: 15
+                  timeoutSeconds: 3
+                  failureThreshold: 3
+            resources:
+              requests:
+                cpu: 10m
+                memory: 16Mi
+              limits:
+                memory: 96Mi
+            securityContext: *locked
+
+    defaultPodOptions:
+      labels:
+        app.kubernetes.io/part-of: triage
+        triage-evidence-access: "true"
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      hostUsers: false
+      nodeSelector:
+        kubernetes.io/arch: amd64
+        kubernetes.io/os: linux
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+      imagePullSecrets:
+        - name: forgejo-registry-pull
+      topologySpreadConstraints:
+        - maxSkew: 1
+          minDomains: 2
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/instance: triage-api
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+
+    service:
+      app:
+        controller: app
+        ports:
+          http:
+            port: 8080
+          hooks:
+            port: 8443
+
+    persistence:
+      database:
+        type: secret
+        name: triage-runtime-connection
+        defaultMode: 0440
+        items:
+          - key: ca.crt
+            path: ca.crt
+        advancedMounts:
+          app:
+            app:
+              - path: /etc/triage/database
+                readOnly: true
+      identity:
+        type: projected
+        defaultMode: 0440
+        sources:
+          - secret:
+              name: triage-identity
+          - secret:
+              name: triage-staff-client
+              items:
+                - key: tls-combined.pem
+                  path: client.pem
+        advancedMounts:
+          app:
+            app:
+              - path: /etc/triage/identity
+                readOnly: true
+      evidence:
+        type: secret
+        name: triage-evidence
+        defaultMode: 0440
+        advancedMounts:
+          app:
+            app:
+              - path: /etc/triage/evidence
+                readOnly: true
+      proxy:
+        type: configMap
+        name: triage-api-proxy
+        advancedMounts:
+          app:
+            proxy:
+              - path: /etc/proxy
+                readOnly: true
+      scratch:
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 8Mi
+        advancedMounts:
+          app:
+            proxy:
+              - path: /tmp
+      hook-tls:
+        type: secret
+        name: triage-hook-server
+        defaultMode: 0440
+        items:
+          - key: tls.key
+            path: tls.key
+          - key: tls.crt
+            path: tls.crt
+        advancedMounts:
+          app:
+            proxy:
+              - path: /etc/hook-tls
+                readOnly: true
