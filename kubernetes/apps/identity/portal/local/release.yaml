@@ -1,0 +1,31 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: portal
+spec:
+  values:
+    controllers:
+      app:
+        annotations:
+          secret.reloader.stakater.com/reload: portal-config,portal-launcher,portal-oauth,portal-sso,portal-worker,portal-runtime,portal-worker-runtime,portal-state-key
+        containers:
+          app:
+            image:
+              tag: &tag v0.4.30@sha256:7b51d358ee5cea4739c2649c8c00472ccf65fff3f6cd68de2b8094aca484b5c6
+            env:
+              PORTAL_STAFF_DIR: null
+              PORTAL_HOOK_DIR: null
+              PORTAL_DASHBOARD_SERVICE: null
+          worker:
+            image:
+              tag: *tag
+    service:
+      staff: null
+    persistence:
+      clients: null
+      staff: null
+      hooks: null
+      dashboard: null
+      config:
+        name: portal-config

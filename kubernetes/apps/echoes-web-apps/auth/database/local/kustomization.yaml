@@ -1,0 +1,28 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../resources
+  - ./worker.yaml
+patches:
+  - target:
+      kind: Database
+      name: portal-secondary
+    patch: |-
+      - op: add
+        path: /spec/permissions/connect/-
+        value:
+          name: portal_secondary_worker
+      - op: add
+        path: /spec/schemas/-
+        value:
+          name: portal_worker
+          owner: portal_secondary_owner
+          permissions:
+            usage:
+              - name: public
+                type: revoke
+              - name: portal_secondary_worker
+            create:
+              - name: public
+                type: revoke
