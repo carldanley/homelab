@@ -17,7 +17,7 @@ spec:
       kind: Database
       current: status.observedGeneration == metadata.generation && status.applied
   interval: 1h
-  path: ./kubernetes/apps/echoes-web-apps/auth/database/resources
+  path: ./kubernetes/apps/echoes-web-apps/auth/database/local
   prune: true
   sourceRef:
     kind: GitRepository
