@@ -24,7 +24,7 @@ spec:
           app:
             image:
               repository: git.${DOMAIN_7}/${WEB_IMAGE_OWNER}/moonrise
-              tag: sha-df7258690833873d07c4ab45fadb9c8a5b704ba3@sha256:a5c0587e04a8d4adec5cabf266b31e6127fbc95238aed1173179fce9897249c4
+              tag: sha-3c196cf6a1648a7d1289400c0dac7ac8778d1fec@sha256:f3964201debb63195ac690e35684229fcd71447197123988f1a8b8aee869e5f5
               pullPolicy: IfNotPresent
             probes:
               readiness: &probe
