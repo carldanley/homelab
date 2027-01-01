@@ -42,7 +42,7 @@ spec:
           app:
             image:
               repository: git.${DOMAIN_7}/${TRIAGE_IMAGE_OWNER}/triage-web
-              tag: v0.1.4@sha256:dbf711828ccf63f45efa572e2e85d460426faf86fbae937d478b563748e97287
+              tag: v0.1.5@sha256:14558ea578a4f5ba08667223b945fad8df1785007b4f5e5c6dd0046a87e8c6ff
               pullPolicy: IfNotPresent
             env:
               WEB_ORIGIN: https://triage.${DOMAIN_12}
