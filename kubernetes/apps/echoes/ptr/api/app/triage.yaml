@@ -1,0 +1,69 @@
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: echoes-ptr-api-triage
+spec:
+  refreshInterval: 15m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: onepassword
+  data:
+    - secretKey: token-sha256
+      remoteRef:
+        key: triage-account-ptr
+        property: TOKEN_SHA256
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: echoes-ptr-triage-issuer
+spec:
+  refreshInterval: 15m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: onepassword
+  target:
+    template:
+      data:
+        tls.crt: '{{ .cert }}'
+        tls.key: '{{ .key }}'
+      type: kubernetes.io/tls
+  data:
+    - secretKey: cert
+      remoteRef:
+        key: echoes-ptr-triage-issuer
+        property: CA_CERT
+    - secretKey: key
+      remoteRef:
+        key: echoes-ptr-triage-issuer
+        property: CA_KEY
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: echoes-ptr-triage
+spec:
+  ca:
+    secretName: echoes-ptr-triage-issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: echoes-ptr-triage
+spec:
+  secretName: echoes-ptr-triage-tls
+  issuerRef:
+    kind: Issuer
+    name: echoes-ptr-triage
+  duration: 2160h
+  renewBefore: 720h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - digital signature
+    - server auth
+  dnsNames:
+    - echoes-ptr-api.echoes-ptr.svc.cluster.local

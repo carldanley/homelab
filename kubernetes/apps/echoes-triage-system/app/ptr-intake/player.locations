@@ -1,0 +1,105 @@
+# The shared session handler also accepts staff and web grants. Forward
+# only the SDK's single-field PTR exchange. The proxy reads this map after
+# buffering the small body. Everything else becomes an invalid request.
+map $request_body $ptr_exchange {
+    default '{}';
+    '~^\{"grant":"etg_ptr_[A-Za-z0-9_-]{43}"\}$' $request_body;
+}
+
+server {
+    listen 8080;
+    proxy_pass_request_headers off;
+    proxy_set_header Connection "";
+    proxy_set_header Authorization $http_authorization;
+    proxy_set_header Content-Type $http_content_type;
+    proxy_set_header Idempotency-Key $http_idempotency_key;
+    proxy_set_header Accept $http_accept;
+    proxy_set_header Last-Event-ID $http_last_event_id;
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 25s;
+    # The SDK uses plain paths. Refuse aliases before forwarding the raw URI.
+    if ($request_uri ~ "^[^?]*(%|[.]|//)") { return 404; }
+
+    location = /v1/sessions {
+        if ($request_method != POST) { return 405; }
+        client_max_body_size 1k;
+        client_body_buffer_size 1k;
+        proxy_request_buffering on;
+        proxy_set_header Connection "";
+        proxy_set_header Content-Type application/json;
+        proxy_set_body $ptr_exchange;
+        proxy_pass http://127.0.0.1:18080;
+    }
+
+    location = /v1/sessions/current {
+        if ($request_method != DELETE) { return 405; }
+        if ($http_authorization !~ "^Bearer game_") { return 401; }
+        proxy_pass http://127.0.0.1:18080;
+    }
+
+    location = /v1/cases {
+        if ($request_method != POST) { return 405; }
+        if ($http_authorization !~ "^Bearer game_") { return 401; }
+        proxy_pass http://127.0.0.1:18080;
+    }
+
+    location = /v1/me/cases {
+        if ($request_method != GET) { return 405; }
+        if ($http_authorization !~ "^Bearer game_") { return 401; }
+        proxy_pass http://127.0.0.1:18080;
+    }
+
+    location ~ "^/v1/cases/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" {
+        if ($request_method != GET) { return 405; }
+        if ($http_authorization !~ "^Bearer game_") { return 401; }
+        proxy_pass http://127.0.0.1:18080;
+    }
+
+    location ~ "^/v1/cases/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/replies$" {
+        if ($request_method != POST) { return 405; }
+        if ($http_authorization !~ "^Bearer game_") { return 401; }
+        proxy_pass http://127.0.0.1:18080;
+    }
+
+    location = /v1/me/notifications {
+        if ($request_method != GET) { return 405; }
+        if ($http_authorization !~ "^Bearer game_") { return 401; }
+        proxy_pass http://127.0.0.1:18080;
+    }
+
+    location = /v1/me/notifications/preferences {
+        if ($request_method != PUT) { return 405; }
+        if ($http_authorization !~ "^Bearer game_") { return 401; }
+        proxy_pass http://127.0.0.1:18080;
+    }
+
+    location ~ "^/v1/me/notifications/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/read$" {
+        if ($request_method != PUT) { return 405; }
+        if ($http_authorization !~ "^Bearer game_") { return 401; }
+        proxy_pass http://127.0.0.1:18080;
+    }
+
+    location ~ "^/v1/cases/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/attachments/original$" {
+        if ($request_method != PUT) { return 405; }
+        if ($http_authorization !~ "^Bearer game_") { return 401; }
+        client_max_body_size 32m;
+        proxy_read_timeout 170s;
+        proxy_pass http://127.0.0.1:18080;
+    }
+
+    location ~ "^/v1/cases/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/diagnostics/(crash|performance)$" {
+        if ($request_method != PUT) { return 405; }
+        if ($http_authorization !~ "^Bearer game_") { return 401; }
+        client_max_body_size 1m;
+        proxy_read_timeout 170s;
+        proxy_pass http://127.0.0.1:18080;
+    }
+
+    location = /v1/me/events {
+        if ($request_method != GET) { return 405; }
+        if ($http_authorization !~ "^Bearer game_") { return 401; }
+        proxy_read_timeout 650s;
+        proxy_pass http://127.0.0.1:18080;
+    }
+    location / { return 404; }
+}
