@@ -33,7 +33,7 @@ spec:
         gpu.homelab/amd: 'true'
       containers:
         - name: gateway
-          image: git.${DOMAIN_7}/${PTR_IMAGE_OWNER}/server-gateway:v0.21.0@sha256:6ea60527fac498cb76cf7d44f8cd4ce55a6a60ad4ba79f3e4064bd0520dd031e
+          image: git.${DOMAIN_7}/${PTR_IMAGE_OWNER}/server-gateway:v0.22.0@sha256:f8d77ec9d083274cad3e3884025abc22d7d5fb3bba72527f789e1e38107895b6
           imagePullPolicy: IfNotPresent
           command:
             - echoes-gateway
