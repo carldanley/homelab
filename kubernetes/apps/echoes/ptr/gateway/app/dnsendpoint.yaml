@@ -7,27 +7,35 @@ metadata:
     dns.homelab/external: 'true'
 spec:
   endpoints:
-    - dnsName: gateway-1-ptr.${DOMAIN_9}
+    - dnsName: gateway-ptr.${DOMAIN_12}
       recordTTL: 60
-      recordType: CNAME
+      recordType: A
       targets:
-        - gateway-ptr.${DOMAIN_9}
+        - "${PTR_GATEWAY_IP}"
       providerSpecific:
         - name: external-dns.alpha.kubernetes.io/cloudflare-proxied
           value: 'false'
-    - dnsName: gateway-2-ptr.${DOMAIN_9}
+    - dnsName: gateway-1-ptr.${DOMAIN_12}
       recordTTL: 60
       recordType: CNAME
       targets:
-        - gateway-ptr.${DOMAIN_9}
+        - gateway-ptr.${DOMAIN_12}
       providerSpecific:
         - name: external-dns.alpha.kubernetes.io/cloudflare-proxied
           value: 'false'
-    - dnsName: gateway-3-ptr.${DOMAIN_9}
+    - dnsName: gateway-2-ptr.${DOMAIN_12}
       recordTTL: 60
       recordType: CNAME
       targets:
-        - gateway-ptr.${DOMAIN_9}
+        - gateway-ptr.${DOMAIN_12}
+      providerSpecific:
+        - name: external-dns.alpha.kubernetes.io/cloudflare-proxied
+          value: 'false'
+    - dnsName: gateway-3-ptr.${DOMAIN_12}
+      recordTTL: 60
+      recordType: CNAME
+      targets:
+        - gateway-ptr.${DOMAIN_12}
       providerSpecific:
         - name: external-dns.alpha.kubernetes.io/cloudflare-proxied
           value: 'false'

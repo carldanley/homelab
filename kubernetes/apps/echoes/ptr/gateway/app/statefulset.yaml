@@ -54,7 +54,7 @@ spec:
                   fieldPath: metadata.labels['apps.kubernetes.io/pod-index']
             # This pod's own public endpoint, which a world-entry ticket may name.
             - name: ECHOES_GATEWAY_ADVERTISE
-              value: gateway-$(ECHOES_GATEWAY_ID)-ptr.${DOMAIN_9}:2102$(ECHOES_GATEWAY_ID)
+              value: gateway-$(ECHOES_GATEWAY_ID)-ptr.${DOMAIN_12}:2102$(ECHOES_GATEWAY_ID)
           ports:
             - name: art-visibility
               containerPort: 21102
@@ -131,7 +131,7 @@ spec:
                 path: password
         - name: tls
           secret:
-            secretName: wildcard-certificate-tls
+            secretName: echoes-ptr-gateway-tls
       affinity:
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
