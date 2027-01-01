@@ -42,7 +42,7 @@ spec:
           app:
             image:
               repository: git.${DOMAIN_7}/${TRIAGE_IMAGE_OWNER}/triage-web
-              tag: sha-4a19515c385fd8e2af655df2aeaa1073940fccb9@sha256:7cbe6e2f2fa3a0a8e1454b4de4af4c28838b3c783b651f21c549d01912dec125
+              tag: sha-fb869783ecf39041cccddab5cd18155ab0d70fb2@sha256:bd8fd19ecf0fdf0082cb2fd015a583a64975f1f26d4ee70371a432e8dbe99e31
               pullPolicy: IfNotPresent
             env:
               WEB_ORIGIN: https://triage.${DOMAIN_12}
@@ -68,6 +68,7 @@ spec:
                     httpHeaders:
                       - name: Host
                         value: localhost
+                  initialDelaySeconds: 2
                   periodSeconds: 5
                   timeoutSeconds: 4
               liveness:
