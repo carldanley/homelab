@@ -13,3 +13,8 @@ spec:
       recordType: CNAME
       targets:
         - "external.${DOMAIN_12}"
+    - dnsName: "bugs.${DOMAIN_12}"
+      recordTTL: 60
+      recordType: CNAME
+      targets:
+        - "external.${DOMAIN_12}"
