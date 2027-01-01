@@ -30,7 +30,7 @@ spec:
           reader:
             image:
               repository: git.${DOMAIN_7}/${PTR_IMAGE_OWNER}/server-art
-              tag: "v0.2.0@sha256:629bdc215cb655185488042ded103389f035f6fcd5929a2c0e44a3ceacf56a61"
+              tag: "v0.2.1@sha256:6bcb851f653ec044a39497ff760bd2a121b12ee985904a929752eeba580f0f54"
               pullPolicy: IfNotPresent
             env:
               ARTWORK_DEPLOYMENT: ptr

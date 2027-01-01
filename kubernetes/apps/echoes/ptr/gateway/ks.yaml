@@ -37,3 +37,6 @@ spec:
       - kind: Secret
         name: echoes-ptr-registry-settings
         optional: false
+      - kind: Secret
+        name: echoes-ptr-network
+        optional: false

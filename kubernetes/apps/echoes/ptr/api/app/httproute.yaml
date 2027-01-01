@@ -5,14 +5,18 @@ metadata:
   name: echoes-ptr-api
 spec:
   parentRefs:
-    - name: external
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: external-10-14
       namespace: kube-system
-      sectionName: domain-9-subdomain-https
-    - name: internal
+      sectionName: domain-12-subdomain-https
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: internal-10-14
       namespace: kube-system
-      sectionName: domain-9-subdomain-https
+      sectionName: domain-12-subdomain-https
   hostnames:
-    - ptr.${DOMAIN_9}
+    - ptr.${DOMAIN_12}
   rules:
     - matches:
         - path:

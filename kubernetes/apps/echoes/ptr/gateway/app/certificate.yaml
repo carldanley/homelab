@@ -1,0 +1,15 @@
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: echoes-ptr-gateway
+spec:
+  secretName: echoes-ptr-gateway-tls
+  issuerRef:
+    name: letsencrypt-production
+    kind: ClusterIssuer
+  dnsNames:
+    - gateway-ptr.${DOMAIN_12}
+    - gateway-1-ptr.${DOMAIN_12}
+    - gateway-2-ptr.${DOMAIN_12}
+    - gateway-3-ptr.${DOMAIN_12}
