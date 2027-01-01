@@ -167,7 +167,9 @@ def backup():
     kopia("repository", "connect", "filesystem", "--path=/backups/kopia",
           "--override-username=forgejo", "--override-hostname=truenas",
           "--no-enable-actions", "--no-check-for-updates",
-          "--content-cache-size-mb=64", "--metadata-cache-size-mb=128")
+          # Soft targets alone let monthly verification fill the 768 MiB tmpfs.
+          "--content-cache-size-mb=64", "--content-cache-size-limit-mb=128",
+          "--metadata-cache-size-mb=128", "--metadata-cache-size-limit-mb=192")
     verify(capture())
     if started.hour == 7:
         verify(nightly())
