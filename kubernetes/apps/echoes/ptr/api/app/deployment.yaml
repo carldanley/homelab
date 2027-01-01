@@ -27,6 +27,7 @@ spec:
         runAsNonRoot: true
         runAsUser: 10001
         runAsGroup: 10001
+        fsGroup: 10001
         seccompProfile:
           type: RuntimeDefault
       nodeSelector:
@@ -46,6 +47,11 @@ spec:
               value: /config/config.toml
             - name: ECHOES_LOG_FORMAT
               value: json
+            - name: ECHOES_API_TRIAGE_TOKEN_SHA256
+              valueFrom:
+                secretKeyRef:
+                  name: echoes-ptr-api-triage
+                  key: token-sha256
             - name: RUST_LOG
               value: info
             - name: ECHOES_DATABASE_ACCOUNT_URL
@@ -128,7 +134,60 @@ spec:
                 command:
                   - /bin/sleep
                   - '5'
+        - name: triage-verify
+          image: docker.io/nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
+          imagePullPolicy: IfNotPresent
+          command: [/usr/sbin/nginx]
+          args: [-c, /etc/proxy/triage.conf, -g, "daemon off;"]
+          ports:
+            - name: triage-verify
+              containerPort: 21106
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          volumeMounts:
+            - name: triage-proxy
+              mountPath: /etc/proxy
+              readOnly: true
+            - name: triage-tls
+              mountPath: /etc/triage-tls
+              readOnly: true
+            - name: triage-temp
+              mountPath: /tmp
+          readinessProbe:
+            tcpSocket:
+              port: triage-verify
+            periodSeconds: 5
+            timeoutSeconds: 2
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
       volumes:
+        - name: triage-proxy
+          configMap:
+            name: echoes-ptr-triage-proxy
+        - name: triage-tls
+          secret:
+            secretName: echoes-ptr-triage-tls
+            defaultMode: 0440
+            items:
+              - key: tls.crt
+                path: tls.crt
+              - key: tls.key
+                path: tls.key
+        - name: triage-temp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 8Mi
         - name: art-link
           secret:
             secretName: echoes-ptr-art-link-api

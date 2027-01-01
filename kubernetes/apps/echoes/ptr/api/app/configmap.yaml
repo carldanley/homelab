@@ -9,6 +9,9 @@ data:
     dev_mode = false
     content_dir = "/content"
 
+    [bus]
+    environment = "ptr"
+
     [api]
     public_listen = "0.0.0.0:21014"
     internal_listen = "0.0.0.0:21017"

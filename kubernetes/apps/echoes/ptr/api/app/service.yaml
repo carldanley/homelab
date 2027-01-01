@@ -14,6 +14,9 @@ spec:
     - name: art-session
       port: 21105
       targetPort: art-session
+    - name: triage-verify
+      port: 21106
+      targetPort: triage-verify
     - name: http
       port: 21014
       targetPort: client

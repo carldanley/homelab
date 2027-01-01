@@ -13,6 +13,16 @@ spec:
     - Egress
   ingress:
     - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: echoes-triage-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: triage-api
+      ports:
+        - protocol: TCP
+          port: 21106
+    - from:
         - podSelector:
             matchLabels:
               app.kubernetes.io/instance: echoes-ptr-art

@@ -1,0 +1,37 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: triage-api
+spec:
+  values:
+    controllers:
+      app:
+        annotations:
+          secret.reloader.stakater.com/reload: triage-runtime-connection,triage-identity-secondary,triage-staff-client,triage-hook-server,triage-evidence,triage-account-ptr
+        containers:
+          app:
+            env:
+              TRIAGE_ACCOUNT_DIR: /etc/triage/accounts
+    service:
+      app:
+        ports:
+          player:
+            port: 8080
+    persistence:
+      account:
+        type: secret
+        name: triage-account-ptr
+        defaultMode: 0440
+        items:
+          - key: origin
+            path: ptr/origin
+          - key: ca.crt
+            path: ptr/ca.crt
+          - key: token
+            path: ptr/token
+        advancedMounts:
+          app:
+            app:
+              - path: /etc/triage/accounts
+                readOnly: true

@@ -1,0 +1,88 @@
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: triage-ptr-intake
+  annotations:
+    gatus.home-operations.com/enabled: "false"
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: external-10-14
+      namespace: kube-system
+      sectionName: domain-12-subdomain-https
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: internal-10-14
+      namespace: kube-system
+      sectionName: domain-12-subdomain-https
+  hostnames:
+    - "reports-ptr.${DOMAIN_12}"
+  rules:
+    - matches:
+        - method: POST
+          path:
+            type: Exact
+            value: /v1/sessions
+        - method: DELETE
+          path:
+            type: Exact
+            value: /v1/sessions/current
+        - method: POST
+          path:
+            type: Exact
+            value: /v1/cases
+        - method: GET
+          path:
+            type: Exact
+            value: /v1/me/cases
+        - method: GET
+          path:
+            type: RegularExpression
+            value: '^/v1/cases/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+        - method: POST
+          path:
+            type: RegularExpression
+            value: '^/v1/cases/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/replies$'
+        - method: GET
+          path:
+            type: Exact
+            value: /v1/me/notifications
+        - method: PUT
+          path:
+            type: Exact
+            value: /v1/me/notifications/preferences
+        - method: PUT
+          path:
+            type: RegularExpression
+            value: '^/v1/me/notifications/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/read$'
+      timeouts:
+        request: 30s
+      backendRefs:
+        - name: triage-api
+          port: 8080
+    - matches:
+        - method: PUT
+          path:
+            type: RegularExpression
+            value: '^/v1/cases/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/attachments/original$'
+        - method: PUT
+          path:
+            type: RegularExpression
+            value: '^/v1/cases/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/diagnostics/(crash|performance)$'
+      timeouts:
+        request: 180s
+      backendRefs:
+        - name: triage-api
+          port: 8080
+    - matches:
+        - method: GET
+          path:
+            type: Exact
+            value: /v1/me/events
+      timeouts:
+        request: 660s
+      backendRefs:
+        - name: triage-api
+          port: 8080

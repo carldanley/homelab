@@ -13,3 +13,11 @@ resources:
   - ./podmonitor.yaml
   - ./prometheusrule.yaml
   - ./externalsecret.yaml
+  - ./triage.yaml
+configMapGenerator:
+  - name: echoes-ptr-triage-proxy
+    files:
+      - triage.conf
+    options:
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
