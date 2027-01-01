@@ -13,6 +13,11 @@ spec:
           app:
             env:
               TRIAGE_ACCOUNT_DIR: /etc/triage/accounts
+    service:
+      app:
+        ports:
+          http:
+            port: 8080
     persistence:
       account:
         type: secret

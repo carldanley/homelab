@@ -4,6 +4,8 @@ kind: Kustomization
 resources:
   - ../api
   - ./credentials.yaml
+  - ./route.yaml
+  - ./networkpolicy.yaml
 configMapGenerator:
   - name: triage-api-proxy
     behavior: merge
