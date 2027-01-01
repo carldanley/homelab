@@ -1,0 +1,25 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: echoes-ptr-gateway
+spec:
+  groups:
+    - name: echoes-ptr-gateway
+      rules:
+        - alert: EchoesPtrGatewayReplicaUnavailable
+          expr: kube_statefulset_status_replicas_ready{namespace="echoes-ptr",statefulset="echoes-ptr-gateway"} < 3
+          for: 10m
+          labels:
+            severity: warning
+            discord_channel: homelab-alerts
+          annotations:
+            summary: Echoes PTR gateway redundancy is reduced.
+        - alert: EchoesPtrGatewaySocialUnreachable
+          expr: min(echoes_gateway_social_alive{namespace="echoes-ptr"}) == 0
+          for: 2m
+          labels:
+            severity: critical
+            discord_channel: homelab-alerts
+          annotations:
+            summary: Echoes PTR gateway sees no live social service replica; chat, party, linkshell and social frames are refused.

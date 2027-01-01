@@ -1,0 +1,36 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: echoes-ptr-map-worker
+spec:
+  interval: 1h
+  timeout: 35m
+  path: ./kubernetes/apps/echoes/ptr/map-worker/app
+  prune: true
+  wait: true
+  dependsOn:
+    - name: keda
+      namespace: keda-system
+    - name: echoes-ptr-api
+      namespace: echoes-ptr
+    - name: echoes-ptr-state
+      namespace: echoes-ptr
+    - name: echoes-ptr-social
+      namespace: echoes-ptr
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: echoes-ptr
+  postBuild:
+    substitute:
+      PTR_INSTANCE_SLOTS: "16"
+      PTR_QUOTE: '"'
+    substituteFrom:
+      - kind: Secret
+        name: domains-secret
+        optional: false
+      - kind: Secret
+        name: echoes-ptr-registry-settings
+        optional: false

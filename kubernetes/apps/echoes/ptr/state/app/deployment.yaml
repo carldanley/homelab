@@ -1,0 +1,118 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: echoes-ptr-state
+  annotations:
+    reloader.stakater.com/auto: 'true'
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: echoes-ptr-server
+      app.kubernetes.io/component: state
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: echoes-ptr-server
+        app.kubernetes.io/component: state
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: forgejo-registry-pull
+      enableServiceLinks: false
+      hostUsers: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      nodeSelector:
+        gpu.homelab/amd: 'true'
+      containers:
+        - name: state
+          image: git.${DOMAIN_7}/${PTR_IMAGE_OWNER}/server-state:v0.18.0@sha256:6e2a8aa40e34e0b09ca8043a22982975558d573b985f8a1fd16c0e5fbece6f2c
+          imagePullPolicy: IfNotPresent
+          command:
+            - echoes-state
+          args:
+            - serve
+          env:
+            - name: ECHOES_CONFIG
+              value: /config/config.toml
+            - name: ECHOES_LOG_FORMAT
+              value: json
+            - name: RUST_LOG
+              value: info
+            - name: ECHOES_DATABASE_WORLD_URL
+              valueFrom:
+                secretKeyRef:
+                  name: echoes-ptr-state-postgres
+                  key: world-url
+          ports:
+            - name: health
+              containerPort: 21020
+              protocol: TCP
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 1000m
+              memory: 2Gi
+            limits:
+              memory: 8Gi
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: postgres-ca
+              mountPath: /postgres-ca
+              readOnly: true
+            - name: nats
+              mountPath: /secrets/nats
+              readOnly: true
+          startupProbe:
+            httpGet:
+              path: /readyz
+              port: health
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 120
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: health
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: health
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+      volumes:
+        - name: config
+          configMap:
+            name: echoes-ptr-state-config
+        - name: postgres-ca
+          secret:
+            secretName: echoes-ptr-postgres-ca
+            items:
+              - key: ca.crt
+                path: ca.crt
+        - name: nats
+          secret:
+            secretName: echoes-ptr-nats
+            items:
+              - key: NATS_PASSWORD
+                path: password
+  strategy:
+    type: Recreate

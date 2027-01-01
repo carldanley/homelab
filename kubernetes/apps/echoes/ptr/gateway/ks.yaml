@@ -1,0 +1,39 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: echoes-ptr-gateway
+spec:
+  interval: 1h
+  timeout: 10m
+  path: ./kubernetes/apps/echoes/ptr/gateway/app
+  prune: true
+  wait: true
+  dependsOn:
+    - name: echoes-ptr-api
+      namespace: echoes-ptr
+    - name: echoes-ptr-state
+      namespace: echoes-ptr
+    - name: echoes-ptr-social
+      namespace: echoes-ptr
+    - name: echoes-ptr-map-worker
+      namespace: echoes-ptr
+    - name: echoes-ptr-zone-workers
+      namespace: echoes-ptr
+    - name: cilium-gateway
+      namespace: kube-system
+    - name: reflector
+      namespace: kube-system
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: echoes-ptr
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: domains-secret
+        optional: false
+      - kind: Secret
+        name: echoes-ptr-registry-settings
+        optional: false

@@ -114,7 +114,8 @@ spec:
                     - kube-system
                     - rook-ceph
                     - system-upgrade
-                    - uxi
+                    - echoes-nats
+                    - echoes-ptr
           plugins:
             balance:
               enabled:

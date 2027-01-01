@@ -1,0 +1,176 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: echoes-ptr-workers
+spec:
+  interval: 1h
+  timeout: 30m
+  releaseName: echoes-ptr-workers
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  # Only KEDA owns the replica count, including during Helm upgrades.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: StatefulSet
+            patch: |-
+              - op: remove
+                path: /spec/replicas
+              - op: add
+                path: /spec/minReadySeconds
+                value: 15
+  driftDetection:
+    mode: enabled
+    ignore:
+      - paths: ["/spec/replicas"]
+        target:
+          kind: StatefulSet
+  values:
+    controllers:
+      map: &pool
+        type: statefulset
+        annotations:
+          reloader.stakater.com/auto: "true"
+        podDisruptionBudget:
+          maxUnavailable: 1
+        statefulset:
+          serviceName: echoes-ptr-workers-map
+        pod:
+          labels:
+            app.kubernetes.io/component: worker
+            echoes.homelab/pool: map
+          terminationGracePeriodSeconds: 60
+        containers:
+          worker: &worker
+            image:
+              repository: git.${DOMAIN_7}/${PTR_IMAGE_OWNER}/server-worker
+              tag: "v0.25.0@sha256:fd2685b973edb354673e7036f5ec768b3317cf8b382074c9c21f273af5bc1bc0"
+              pullPolicy: IfNotPresent
+            env: &env
+              ECHOES_CONFIG: /config/config.toml
+              ECHOES_WORKER_PTR: "true"
+              ECHOES_LOG_FORMAT: json
+              ECHOES_WORKER_ID_BASE: "10"
+              ECHOES_WORKER_ORDINAL:
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.labels['apps.kubernetes.io/pod-index']
+              RUST_LOG: info
+            ports:
+              - name: health
+                containerPort: 21019
+            probes:
+              startup: &startup
+                enabled: true
+                custom: true
+                spec: &ready
+                  httpGet:
+                    path: /readyz
+                    port: health
+                  periodSeconds: 5
+                  timeoutSeconds: 2
+                  failureThreshold: 120
+              readiness:
+                <<: *startup
+                spec:
+                  <<: *ready
+                  failureThreshold: 2
+              liveness:
+                <<: *startup
+                spec:
+                  <<: *ready
+                  httpGet:
+                    path: /livez
+                    port: health
+                  periodSeconds: 10
+                  failureThreshold: 3
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: [ALL]
+            resources:
+              requests:
+                cpu: 2
+                memory: 4Gi
+              limits:
+                memory: 12Gi
+      instance:
+        <<: *pool
+        statefulset:
+          serviceName: echoes-ptr-workers-instance
+        pod:
+          labels:
+            app.kubernetes.io/component: worker
+            echoes.homelab/pool: instance
+          # Includes 300 s to drain active fights before shutdown.
+          terminationGracePeriodSeconds: 330
+        containers:
+          worker:
+            <<: *worker
+            env:
+              <<: *env
+              ECHOES_WORKER_ID_BASE: "1000"
+
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      hostUsers: false
+      imagePullSecrets:
+        - name: forgejo-registry-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      nodeSelector:
+        gpu.homelab/amd: "true"
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/instance: echoes-ptr-workers
+          matchLabelKeys:
+            - echoes.homelab/pool
+    service:
+      map: &service
+        controller: map
+        clusterIP: None
+        ports:
+          health:
+            port: 21019
+      instance:
+        <<: *service
+        controller: instance
+    persistence:
+      map-config:
+        type: configMap
+        name: echoes-ptr-worker-config
+        advancedMounts:
+          map:
+            worker: &config
+              - path: /config
+                readOnly: true
+      instance-config:
+        type: configMap
+        name: echoes-ptr-instance-config
+        advancedMounts:
+          instance:
+            worker: *config
+      nats:
+        type: secret
+        name: echoes-ptr-nats
+        items:
+          - key: NATS_PASSWORD
+            path: password
+        globalMounts:
+          - path: /secrets/nats
+            readOnly: true

@@ -1,0 +1,160 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: echoes-ptr-art
+spec:
+  interval: 1h
+  timeout: 9m
+  releaseName: echoes-ptr-art
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  values:
+    controllers:
+      reader:
+        pod:
+          labels:
+            app.kubernetes.io/component: art
+        replicas: 3
+        strategy: RollingUpdate
+        rollingUpdate:
+          maxUnavailable: 1
+          maxSurge: 0
+        podDisruptionBudget:
+          maxUnavailable: 1
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          reader:
+            image:
+              repository: git.${DOMAIN_7}/${PTR_IMAGE_OWNER}/server-art
+              tag: "v0.2.0@sha256:629bdc215cb655185488042ded103389f035f6fcd5929a2c0e44a3ceacf56a61"
+              pullPolicy: IfNotPresent
+            env:
+              ARTWORK_DEPLOYMENT: ptr
+              ARTWORK_POD_UID:
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.uid
+            ports:
+              - name: issuer
+                containerPort: 21103
+              - name: public
+                containerPort: 21104
+              - name: health
+                containerPort: 21106
+            probes:
+              startup: &probe
+                enabled: true
+                custom: true
+                spec: &ready
+                  httpGet:
+                    path: /readyz
+                    port: health
+                  periodSeconds: 5
+                  timeoutSeconds: 3
+                  failureThreshold: 90
+              readiness:
+                <<: *probe
+                spec:
+                  <<: *ready
+                  failureThreshold: 2
+              liveness:
+                <<: *probe
+                spec:
+                  <<: *ready
+                  httpGet:
+                    path: /livez
+                    port: health
+                  periodSeconds: 10
+                  failureThreshold: 3
+            lifecycle:
+              preStop:
+                sleep:
+                  seconds: 5
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: [ALL]
+            resources:
+              requests:
+                cpu: 500m
+                memory: 384Mi
+              limits:
+                memory: 1Gi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      hostUsers: false
+      terminationGracePeriodSeconds: 30
+      imagePullSecrets:
+        - name: forgejo-registry-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      nodeSelector:
+        gpu.homelab/amd: "true"
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app.kubernetes.io/instance: echoes-ptr-art
+              topologyKey: kubernetes.io/hostname
+    service:
+      reader:
+        controller: reader
+        ports:
+          public:
+            port: 21104
+          issuer:
+            port: 21103
+    persistence:
+      link:
+        type: secret
+        name: echoes-ptr-art-link-artwork
+        globalMounts:
+          - path: /run/echoes-art
+            readOnly: true
+      database:
+        type: secret
+        name: echoes-ptr-art-db-reader
+        globalMounts:
+          - path: /run/art-db/url
+            subPath: url
+            readOnly: true
+      postgres-ca:
+        type: secret
+        name: echoes-ptr-postgres-ca
+        items:
+          - key: ca.crt
+            path: ca.crt
+        globalMounts:
+          - path: /postgres-ca
+            readOnly: true
+      library:
+        type: secret
+        name: echoes-ptr-art-library
+        globalMounts:
+          - path: /run/art-library/publisher.pub
+            subPath: publisher.pub
+            readOnly: true
+          - path: /run/art-library/wrap.key
+            subPath: wrap.key
+            readOnly: true
+          - path: /run/art-library/metadata.key
+            subPath: metadata.key
+            readOnly: true
+          - path: /run/art-library/target.json
+            subPath: target.json
+            readOnly: true
+          - path: /run/art-library/r2-reader.json
+            subPath: r2-reader.json
+            readOnly: true

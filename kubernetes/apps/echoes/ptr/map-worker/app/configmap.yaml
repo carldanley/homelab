@@ -1,0 +1,50 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: echoes-ptr-worker-config
+data:
+  config.toml: |
+    [common]
+    dev_mode = false
+    content_dir = "/content"
+
+    [worker]
+    id = 0
+    claims_all = true
+    hosts_instances = false
+    health_listen = "0.0.0.0:21019"
+    api_internal_addr = "echoes-ptr-api-internal:21017"
+
+    [bus]
+    url = "nats://nats.echoes-nats.svc.cluster.local:4222"
+    environment = "ptr"
+    username = "ptr"
+    password_file = "/secrets/nats/password"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: echoes-ptr-instance-config
+data:
+  config.toml: |
+    [common]
+    dev_mode = false
+    content_dir = "/content"
+
+    [worker]
+    id = 0
+    role = "instances"
+    claims_all = false
+    health_listen = "0.0.0.0:21019"
+    api_internal_addr = "echoes-ptr-api-internal:21017"
+
+    [worker.instances]
+    slots = ${PTR_INSTANCE_SLOTS}
+    drain_wait_ms = 300000
+
+    [bus]
+    url = "nats://nats.echoes-nats.svc.cluster.local:4222"
+    environment = "ptr"
+    username = "ptr"
+    password_file = "/secrets/nats/password"

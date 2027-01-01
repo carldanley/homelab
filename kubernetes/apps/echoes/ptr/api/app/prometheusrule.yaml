@@ -1,0 +1,17 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: echoes-ptr-api
+spec:
+  groups:
+    - name: echoes-ptr-api
+      rules:
+        - alert: EchoesPtrApiReplicaUnavailable
+          expr: kube_deployment_status_replicas_available{namespace="echoes-ptr",deployment="echoes-ptr-api"} < 3
+          for: 10m
+          labels:
+            severity: warning
+            discord_channel: homelab-alerts
+          annotations:
+            summary: Echoes PTR api redundancy is reduced.

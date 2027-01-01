@@ -1,0 +1,25 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: echoes-ptr-state
+spec:
+  groups:
+    - name: echoes-ptr-state
+      rules:
+        - alert: EchoesPtrStateUnavailable
+          expr: kube_deployment_status_replicas_available{namespace="echoes-ptr",deployment="echoes-ptr-state"} < 1
+          for: 2m
+          labels:
+            severity: critical
+            discord_channel: homelab-alerts
+          annotations:
+            summary: Echoes PTR state is unavailable.
+        - alert: EchoesPtrStateFlushStale
+          expr: echoes_state_flush_age_seconds{namespace="echoes-ptr"} > 5
+          for: 1m
+          labels:
+            severity: critical
+            discord_channel: homelab-alerts
+          annotations:
+            summary: Echoes PTR state persistence is falling behind.

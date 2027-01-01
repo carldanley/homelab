@@ -1,0 +1,27 @@
+---
+# Manage schemas in the existing PTR database; reuse its owner and credentials.
+# Separate schemas keep the API, state-service and social-service migration
+# histories independent.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: echoes-ptr
+spec:
+  name: uxi_ptr
+  owner: uxi_ptr
+  cluster:
+    name: echoes-ptr-postgres
+  databaseReclaimPolicy: retain
+  schemas:
+    - name: account
+      owner: uxi_ptr
+      ensure: present
+    - name: world
+      owner: uxi_ptr
+      ensure: present
+    - name: social
+      owner: uxi_ptr
+      ensure: present
+    - name: art
+      owner: echoes_art_operator
+      ensure: present

@@ -1,0 +1,38 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: echoes-ptr-zone-workers
+spec:
+  groups:
+    - name: echoes-ptr-zone-workers
+      rules:
+        - alert: EchoesPtrZoneGroupDown
+          # A listed map is offered only to its group: a group with no ready
+          # pod is a set of zones nobody can enter.
+          expr: kube_statefulset_status_replicas_ready{namespace="echoes-ptr",statefulset=~"echoes-ptr-zone-.*"} < 1
+          for: 2m
+          labels:
+            severity: critical
+            discord_channel: homelab-alerts
+          annotations:
+            summary: Echoes PTR zone group {{ $labels.statefulset }} has no ready worker; its zones are ownerless.
+        - alert: EchoesPtrZoneGroupDegraded
+          expr: kube_statefulset_status_replicas_ready{namespace="echoes-ptr",statefulset=~"echoes-ptr-zone-.*"} < kube_statefulset_replicas{namespace="echoes-ptr",statefulset=~"echoes-ptr-zone-.*"}
+          for: 10m
+          labels:
+            severity: warning
+            discord_channel: homelab-alerts
+          annotations:
+            summary: Echoes PTR zone group {{ $labels.statefulset }} is missing a standby.
+        - alert: EchoesPtrZonesOwnerless
+          # A dormant zone (released empty, waiting out the eviction delay)
+          # is ownerless by design and offered to nobody; only an ownerless
+          # zone that is not dormant has players or a group waiting on it.
+          expr: max(echoes_state_zones_ownerless{namespace="echoes-ptr"} - echoes_state_zones_dormant{namespace="echoes-ptr"}) > 0
+          for: 5m
+          labels:
+            severity: warning
+            discord_channel: homelab-alerts
+          annotations:
+            summary: Echoes PTR has open zone instances with no live owner that are not dormant, for five minutes.

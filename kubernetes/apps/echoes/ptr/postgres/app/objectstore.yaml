@@ -1,0 +1,22 @@
+---
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: echoes-ptr-postgres-r2
+spec:
+  configuration:
+    data:
+      compression: bzip2
+    destinationPath: s3://batcave-uxi-ptr-postgres/
+    endpointURL: https://${PTR_R2_ORIGIN}
+    s3Credentials:
+      accessKeyId:
+        name: echoes-ptr-postgres-secret
+        key: AWS_ACCESS_KEY_ID
+      secretAccessKey:
+        name: echoes-ptr-postgres-secret
+        key: AWS_SECRET_ACCESS_KEY
+    wal:
+      compression: bzip2
+      maxParallel: 8
+  retentionPolicy: 14d

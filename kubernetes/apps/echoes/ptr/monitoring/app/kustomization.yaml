@@ -1,0 +1,26 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./grafanadashboard-echoes-ptr-services.yaml
+  - ./grafanadashboard-echoes-game.yaml
+  - ./grafanadashboard-echoes-services.yaml
+  - ./prometheusrule.yaml
+
+configMapGenerator:
+  - name: grafana-dashboard-echoes-ptr-services
+    files:
+      - echoes-ptr-services.json=./resources/echoes-ptr-services.json
+  # Imported from the server dashboards. The Services
+  # dashboard's scrape-health panel uses the cluster's PodMonitor component label.
+  - name: grafana-dashboard-echoes-game
+    files:
+      - echoes-game.json=./resources/echoes-game.json
+  - name: grafana-dashboard-echoes-services
+    files:
+      - echoes-services.json=./resources/echoes-services.json
+
+generatorOptions:
+  disableNameSuffixHash: true
+  labels:
+    app.kubernetes.io/managed-by: grafana-operator
