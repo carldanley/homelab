@@ -1,0 +1,51 @@
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: echoes-ptr-api
+spec:
+  parentRefs:
+    - name: external
+      namespace: kube-system
+      sectionName: domain-9-subdomain-https
+    - name: internal
+      namespace: kube-system
+      sectionName: domain-9-subdomain-https
+  hostnames:
+    - ptr.${DOMAIN_9}
+  rules:
+    - matches:
+        - path:
+            type: Exact
+            value: /v1/art/sessions
+          method: POST
+      backendRefs:
+        - name: echoes-ptr-api
+          port: 21105
+    - matches:
+        - path:
+            type: Exact
+            value: /v1/art/plans
+          method: POST
+        - path:
+            type: Exact
+            value: /v1/art/resources
+          method: POST
+        - path:
+            type: Exact
+            value: /v1/art/downloads
+          method: POST
+        - path:
+            type: PathPrefix
+            value: /objects/
+          method: GET
+      backendRefs:
+        - name: echoes-ptr-art
+          port: 21104
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /v1/
+      backendRefs:
+        - name: echoes-ptr-api
+          port: 21014

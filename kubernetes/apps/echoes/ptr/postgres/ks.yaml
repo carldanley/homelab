@@ -1,0 +1,54 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app echoes-ptr-postgres
+  namespace: &namespace echoes-ptr
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  dependsOn:
+    - name: echoes-ptr-registry
+      namespace: echoes-ptr
+    - name: onepassword-store
+      namespace: external-secrets
+    - name: cloudnative-pg
+      namespace: databases
+    - name: cloudnative-pg-barman-cloud
+      namespace: databases
+    - name: openebs
+      namespace: openebs-system
+  healthCheckExprs:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Database
+      current: status.observedGeneration == metadata.generation && status.applied
+      failed: status.observedGeneration == metadata.generation && !status.applied
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      failed: status.conditions.filter(e, e.type == 'Ready').all(e, e.status == 'False')
+      current: status.conditions.filter(e, e.type == 'Ready').all(e, e.status == 'True')
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      failed: status.conditions.filter(e, e.type == 'Ready').all(e, e.status == 'False')
+      current: status.conditions.filter(e, e.type == 'Ready').all(e, e.status == 'True')
+  interval: 1h
+  path: ./kubernetes/apps/echoes/ptr/postgres/app
+  postBuild:
+    substitute:
+      # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/postgresql
+      POSTGRESQL_VERSION: 18.7-minimal-trixie
+    substituteFrom:
+      - kind: Secret
+        name: domains-secret
+        optional: false
+      - kind: Secret
+        name: echoes-ptr-registry-settings
+        optional: false
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: *namespace

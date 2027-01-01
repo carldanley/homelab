@@ -1,0 +1,45 @@
+---
+# Dedicated workers serve the listed cities. The map pool covers other zones.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: echoes-ptr-zone-workers
+spec:
+  interval: 1h
+  timeout: 15m
+  chart:
+    spec:
+      chart: ./kubernetes/apps/echoes/charts/zone-workers
+      # Repackage on every commit, not only on a Chart.yaml version bump.
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: flux-system
+        namespace: flux-system
+      interval: 1h
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    namePrefix: echoes-ptr-zone
+    workerPtr: true
+    imagePullSecrets:
+      - name: forgejo-registry-pull
+    image: git.${DOMAIN_7}/${PTR_IMAGE_OWNER}/server-worker:v0.25.0@sha256:fd2685b973edb354673e7036f5ec768b3317cf8b382074c9c21f273af5bc1bc0
+    groups:
+      # Southern San dOria, Northern San dOria, Port San dOria, Chateau dOraguille
+      - name: san-doria
+        idBase: 100
+        zones: [230, 231, 232, 233]
+      # Bastok Mines, Bastok Markets, Port Bastok, Metalworks
+      - name: bastok
+        idBase: 200
+        zones: [234, 235, 236, 237]
+      # Windurst Waters, Windurst Walls, Port Windurst, Windurst Woods, Heavens Tower
+      - name: windurst
+        idBase: 300
+        zones: [238, 239, 240, 241, 242]

@@ -31,7 +31,7 @@
     {
       // The Kubernetes manager truncates the substituted image to "git".
       matchManagers: ["kubernetes"],
-      matchFileNames: ["kubernetes/apps/uxi/ptr/**"],
+      matchFileNames: ["kubernetes/apps/echoes/ptr/**"],
       matchDatasources: ["docker"],
       matchDepNames: ["git"],
       enabled: false,

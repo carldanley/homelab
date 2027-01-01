@@ -1,0 +1,43 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: echoes-ptr-worker
+spec:
+  groups:
+    - name: echoes-ptr-worker
+      rules:
+        - alert: EchoesPtrWorkerCapacityLow
+          expr: |-
+            (kube_statefulset_status_replicas_ready{namespace="echoes-ptr",statefulset=~"echoes-ptr-workers-(map|instance)"} < 2)
+              or absent(kube_statefulset_status_replicas_ready{namespace="echoes-ptr",statefulset="echoes-ptr-workers-map"})
+              or absent(kube_statefulset_status_replicas_ready{namespace="echoes-ptr",statefulset="echoes-ptr-workers-instance"})
+          for: 5m
+          labels:
+            severity: critical
+            discord_channel: homelab-alerts
+          annotations:
+            summary: Echoes PTR has fewer than two ready workers in a pool.
+        - alert: EchoesPtrScalingSignalMissing
+          expr: |-
+            absent(echoes_state_map_workers_wanted{namespace="echoes-ptr"})
+              or absent(echoes_state_instance_slots_wanted{namespace="echoes-ptr",kind="any"})
+              or (kube_horizontalpodautoscaler_status_condition{namespace="echoes-ptr",horizontalpodautoscaler=~"keda-hpa-echoes-ptr-workers-(map|instance)",condition="ScalingActive",status="true"} == 0)
+          for: 10m
+          labels:
+            severity: warning
+            discord_channel: homelab-alerts
+          annotations:
+            summary: Echoes PTR worker demand or autoscaling is unavailable.
+        - alert: EchoesPtrWorkerPoolShort
+          expr: |-
+            max(echoes_state_map_workers_wanted{namespace="echoes-ptr"})
+              > max(kube_statefulset_status_replicas_ready{namespace="echoes-ptr",statefulset="echoes-ptr-workers-map"})
+              or max(echoes_state_instance_slots_wanted{namespace="echoes-ptr",kind="any"})
+              > max(kube_statefulset_status_replicas_ready{namespace="echoes-ptr",statefulset="echoes-ptr-workers-instance"}) * ${PTR_INSTANCE_SLOTS}
+          for: 10m
+          labels:
+            severity: warning
+            discord_channel: homelab-alerts
+          annotations:
+            summary: Echoes PTR worker demand has exceeded ready capacity for ten minutes.

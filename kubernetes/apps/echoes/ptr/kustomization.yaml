@@ -1,0 +1,29 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: echoes-ptr
+components:
+  - ../../../components/common
+resources:
+  - ./postgres/ks.yaml
+  - ./registry/ks.yaml
+  - ./api/ks.yaml
+  - ./art/ks.yaml
+  - ./state/ks.yaml
+  - ./social/ks.yaml
+  - ./gateway/ks.yaml
+  - ./map-worker/ks.yaml
+  - ./zone-workers/ks.yaml
+  - ./monitoring/ks.yaml
+patches:
+  - patch: |-
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: not-used
+        labels:
+          echoes.homelab/nats-access: "true"
+    target:
+      kind: Namespace
+      name: not-used

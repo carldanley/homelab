@@ -1,0 +1,21 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: echoes-ptr-zone-workers
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: echoes-ptr-server
+      app.kubernetes.io/component: zone-worker
+  podMetricsEndpoints:
+    - port: health
+      path: /metrics
+      interval: 30s
+      relabelings:
+        # Zone workers are workers: one service name for every worker pod.
+        - targetLabel: service
+          replacement: worker
+  podTargetLabels:
+    - app.kubernetes.io/component
+    - echoes.homelab/zone-group

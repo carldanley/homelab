@@ -1,0 +1,56 @@
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: echoes-ptr-workers-map
+spec:
+  scaleTargetRef:
+    kind: StatefulSet
+    name: echoes-ptr-workers-map
+  minReplicaCount: 2
+  maxReplicaCount: 4
+  triggers:
+    - type: prometheus
+      metricType: AverageValue
+      metadata:
+        serverAddress: http://kube-prometheus-stack-prometheus.observability:9090
+        query: max(echoes_state_map_workers_wanted{namespace="echoes-ptr"})
+        threshold: "1"
+        ignoreNullValues: "false"
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleDown:
+          stabilizationWindowSeconds: 600
+          policies:
+            - type: Pods
+              value: 1
+              periodSeconds: 600
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: echoes-ptr-workers-instance
+spec:
+  scaleTargetRef:
+    kind: StatefulSet
+    name: echoes-ptr-workers-instance
+  minReplicaCount: 2
+  maxReplicaCount: 4
+  triggers:
+    - type: prometheus
+      metricType: AverageValue
+      metadata:
+        serverAddress: http://kube-prometheus-stack-prometheus.observability:9090
+        query: max(echoes_state_instance_slots_wanted{namespace="echoes-ptr",kind="any"})
+        threshold: ${PTR_QUOTE}${PTR_INSTANCE_SLOTS}${PTR_QUOTE}
+        ignoreNullValues: "false"
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleDown:
+          stabilizationWindowSeconds: 600
+          policies:
+            - type: Pods
+              value: 1
+              periodSeconds: 600

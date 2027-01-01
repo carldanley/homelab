@@ -1,0 +1,38 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: echoes-ptr-art
+spec:
+  groups:
+    - name: echoes-ptr-art
+      rules:
+        - alert: EchoesPtrArtReaderUnavailable
+          expr: |-
+            kube_deployment_status_replicas_available{namespace="echoes-ptr",deployment="echoes-ptr-art"} < 3
+              or absent(kube_deployment_status_replicas_available{namespace="echoes-ptr",deployment="echoes-ptr-art"})
+          for: 8m
+          labels:
+            severity: warning
+            discord_channel: homelab-alerts
+          annotations:
+            summary: Echoes PTR has fewer than three ready art readers.
+        - alert: EchoesPtrArtReleaseExpiring
+          expr: min(echoes_art_release_expiry_timestamp_seconds{namespace="echoes-ptr"}) - time() < 7 * 86400
+          for: 15m
+          labels:
+            severity: warning
+            discord_channel: homelab-alerts
+          annotations:
+            summary: The Echoes PTR art catalog has less than a week of validity left.
+        - alert: EchoesPtrArtReleaseMismatch
+          expr: |-
+            max(echoes_art_release_sequence{namespace="echoes-ptr"}) != min(echoes_art_release_sequence{namespace="echoes-ptr"})
+              or count(echoes_art_release_sequence{namespace="echoes-ptr"}) < 3
+              or absent(echoes_art_release_sequence{namespace="echoes-ptr"})
+          for: 10m
+          labels:
+            severity: warning
+            discord_channel: homelab-alerts
+          annotations:
+            summary: The three Echoes PTR art readers are not reporting one release.

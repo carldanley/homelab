@@ -13,11 +13,11 @@
       allowedVersions: "<=17",
     },
     {
-      // The uxi game database runs PostgreSQL 18. Later rules override earlier
+      // The Echoes game database runs PostgreSQL 18. Later rules override earlier
       // ones, so this only lifts the cap for that directory.
       matchDatasources: ["docker"],
       matchPackageNames: ["/postgresql/"],
-      matchFileNames: ["kubernetes/apps/uxi/**"],
+      matchFileNames: ["kubernetes/apps/echoes/**"],
       allowedVersions: "<=18",
     },
     {
