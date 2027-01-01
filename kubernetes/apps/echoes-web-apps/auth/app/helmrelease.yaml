@@ -63,6 +63,7 @@ spec:
                   httpGet:
                     path: /readyz
                     port: &port 7417
+                  initialDelaySeconds: 3
                   periodSeconds: 10
                   timeoutSeconds: 3
                   failureThreshold: 3
@@ -129,9 +130,16 @@ spec:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
           whenUnsatisfiable: DoNotSchedule
-          labelSelector:
+          labelSelector: &selector
             matchLabels:
               app.kubernetes.io/instance: portal-secondary
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          nodeTaintsPolicy: Honor
+          matchLabelKeys:
+            - pod-template-hash
+          labelSelector: *selector
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
