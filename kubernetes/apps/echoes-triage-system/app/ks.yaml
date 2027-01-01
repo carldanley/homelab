@@ -135,7 +135,7 @@ spec:
     - name: portal-secondary-route
       namespace: echoes-web-apps
   interval: 1h
-  path: ./kubernetes/apps/echoes-triage-system/app/api
+  path: ./kubernetes/apps/echoes-triage-system/app/game-intake
   postBuild:
     substituteFrom:
       - kind: Secret
