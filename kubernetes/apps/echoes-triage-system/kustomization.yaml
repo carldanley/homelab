@@ -8,7 +8,7 @@ components:
 resources:
   - ./foundation/ks.yaml
   - ./postgres/ks.yaml
-  - ./application/ks.yaml
+  - ./app/ks.yaml
 patches:
   - target:
       kind: Namespace

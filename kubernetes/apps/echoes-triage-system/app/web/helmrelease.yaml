@@ -1,0 +1,148 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: triage-web
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  values:
+    controllers:
+      app:
+        replicas: 3
+        horizontalPodAutoscaler:
+          minReplicas: 3
+          maxReplicas: 9
+          metrics:
+            - type: Resource
+              resource:
+                name: cpu
+                target:
+                  type: AverageValue
+                  averageValue: 200m
+          behavior:
+            scaleDown:
+              stabilizationWindowSeconds: 300
+              policies:
+                - type: Pods
+                  value: 1
+                  periodSeconds: 60
+        strategy: RollingUpdate
+        rollingUpdate:
+          maxSurge: 1
+          maxUnavailable: 0
+        podDisruptionBudget:
+          maxUnavailable: 1
+        annotations:
+          secret.reloader.stakater.com/reload: triage-web-trust
+        containers:
+          app:
+            image:
+              repository: git.${DOMAIN_7}/${TRIAGE_IMAGE_OWNER}/triage-web
+              tag: sha-7b5d0ff0688db8de366651f23970fd9a0768ecb3@sha256:eae4843200ab97219a00b8329ad41784047f78264ae667a5f88cd36b00869897
+              pullPolicy: IfNotPresent
+            env:
+              WEB_ORIGIN: https://triage.${DOMAIN_12}
+              TRIAGE_API: https://triage-api.echoes-triage-system.svc.cluster.local:8444
+              NODE_EXTRA_CA_CERTS: /etc/triage/trust/ca.crt
+              ECHOES_ISSUER:
+                valueFrom:
+                  secretKeyRef:
+                    name: triage-web-trust
+                    key: issuer
+            lifecycle:
+              preStop:
+                sleep:
+                  seconds: 5
+            probes:
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /readyz
+                    port: 8080
+                    httpHeaders:
+                      - name: Host
+                        value: localhost
+                  periodSeconds: 5
+                  timeoutSeconds: 4
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /session
+                    port: 8080
+                    httpHeaders:
+                      - name: Host
+                        value: triage.${DOMAIN_12}
+                  periodSeconds: 15
+                  timeoutSeconds: 3
+                  failureThreshold: 3
+            resources:
+              requests:
+                cpu: 100m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: [ALL]
+    defaultPodOptions:
+      labels:
+        app.kubernetes.io/part-of: triage
+      terminationGracePeriodSeconds: 90
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      hostUsers: false
+      nodeSelector:
+        kubernetes.io/arch: amd64
+        kubernetes.io/os: linux
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+      imagePullSecrets:
+        - name: forgejo-registry-pull
+      topologySpreadConstraints:
+        - maxSkew: 1
+          minDomains: 3
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector: &selector
+            matchLabels:
+              app.kubernetes.io/instance: triage-web
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: *selector
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+    service:
+      app:
+        controller: app
+        ports:
+          http:
+            port: 8080
+    persistence:
+      trust:
+        type: secret
+        name: triage-web-trust
+        defaultMode: 0440
+        items:
+          - key: ca.crt
+            path: ca.crt
+        globalMounts:
+          - path: /etc/triage/trust
+            readOnly: true

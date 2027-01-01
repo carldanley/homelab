@@ -30,8 +30,18 @@ spec:
         PORTAL_HTTP_SECTION: "{{ .PORTAL_HTTP_SECTION }}"
         PORTAL_SERVICE_ID: "{{ .PORTAL_SERVICE_ID }}"
         PORTAL_VIEWER_ID: "{{ .PORTAL_VIEWER_ID }}"
+        PORTAL_AUTH_A_ID: '{{ (mustFromJson .authA).application.id }}'
+        PORTAL_AUTH_B_ID: '{{ (mustFromJson .authB).application.id }}'
         PORTAL_TOOL_HOST: "{{ .PORTAL_TOOL_HOST }}"
   data:
+    - secretKey: authA
+      remoteRef:
+        key: portal-secondary-staff-registration
+        property: REGISTRATION
+    - secretKey: authB
+      remoteRef:
+        key: triage-web-registration
+        property: REGISTRATION
     - secretKey: PORTAL_SERVICE_ID
       remoteRef:
         key: portal-secondary-client

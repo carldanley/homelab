@@ -218,6 +218,8 @@ spec:
             path: subject-key
           - key: client-secret
             path: echoes-triage.secret
+          - key: website-client-secret
+            path: echoes-triage-web.secret
         advancedMounts:
           app:
             app:

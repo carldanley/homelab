@@ -5,7 +5,7 @@ resources:
   - ./networkpolicy.yaml
   - ./podmonitor.yaml
   - ./helmrelease.yaml
-  - ./route.yaml
+  - ./dns.yaml
 configMapGenerator:
   - name: triage-api-proxy
     files:

@@ -55,6 +55,11 @@ spec:
             type: Exact
             value: /logout
           method: POST
+        - headers: *plain
+          path:
+            type: Exact
+            value: /authorize
+          method: GET
       filters:
         - type: RequestRedirect
           requestRedirect:
@@ -102,6 +107,22 @@ spec:
             - type: Exact
               name: client_id
               value: "${PORTAL_VIEWER_ID}"
+        - path:
+            type: Exact
+            value: /authorize
+          method: GET
+          queryParams:
+            - type: Exact
+              name: client_id
+              value: "${PORTAL_AUTH_A_ID}"
+        - path:
+            type: Exact
+            value: /authorize
+          method: GET
+          queryParams:
+            - type: Exact
+              name: client_id
+              value: "${PORTAL_AUTH_B_ID}"
       filters:
         - type: ResponseHeaderModifier
           responseHeaderModifier:

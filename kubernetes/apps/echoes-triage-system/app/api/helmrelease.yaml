@@ -12,7 +12,24 @@ spec:
   values:
     controllers:
       app:
-        replicas: 2
+        replicas: 3
+        horizontalPodAutoscaler:
+          minReplicas: 3
+          maxReplicas: 6
+          metrics:
+            - type: Resource
+              resource:
+                name: cpu
+                target:
+                  type: AverageValue
+                  averageValue: 300m
+          behavior:
+            scaleDown:
+              stabilizationWindowSeconds: 300
+              policies:
+                - type: Pods
+                  value: 1
+                  periodSeconds: 60
         strategy: RollingUpdate
         rollingUpdate:
           maxSurge: 1
@@ -26,10 +43,12 @@ spec:
           app:
             image:
               repository: git.${DOMAIN_7}/${TRIAGE_IMAGE_OWNER}/triage-api
-              tag: v0.1.0-rc.120@sha256:e210456744a688e6235e791500803990e06c549e1aefd0f7dcce4e898702b84b
+              tag: v0.1.0-rc.136@sha256:520868607b269b0bc1ad3e8c10a93f46a5f9b9cbacaf1d0ef7f6888eacbed113
               pullPolicy: IfNotPresent
             env:
               TRIAGE_MODE: identity-portal
+              TRIAGE_POOL_SIZE: "8"
+              TRIAGE_WEB_PORT: "18082"
               TRIAGE_PORT: "18080"
               TRIAGE_SHOP_PORT: "18081"
               TRIAGE_IDENTITY_DIR: /etc/triage/identity
@@ -55,8 +74,8 @@ spec:
                   failureThreshold: 2
             resources:
               requests:
-                cpu: 50m
-                memory: 64Mi
+                cpu: 150m
+                memory: 128Mi
               limits:
                 memory: 512Mi
             securityContext: &locked
@@ -97,16 +116,17 @@ spec:
                   failureThreshold: 3
             resources:
               requests:
-                cpu: 10m
-                memory: 16Mi
+                cpu: 40m
+                memory: 32Mi
               limits:
-                memory: 96Mi
+                memory: 256Mi
             securityContext: *locked
 
     defaultPodOptions:
       labels:
         app.kubernetes.io/part-of: triage
         triage-evidence-access: "true"
+      terminationGracePeriodSeconds: 90
       automountServiceAccountToken: false
       enableServiceLinks: false
       hostUsers: false
@@ -121,12 +141,16 @@ spec:
         - name: forgejo-registry-pull
       topologySpreadConstraints:
         - maxSkew: 1
-          minDomains: 2
+          minDomains: 3
           topologyKey: kubernetes.io/hostname
           whenUnsatisfiable: DoNotSchedule
-          labelSelector:
+          labelSelector: &selector
             matchLabels:
               app.kubernetes.io/instance: triage-api
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: *selector
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
@@ -139,8 +163,8 @@ spec:
       app:
         controller: app
         ports:
-          http:
-            port: 8080
+          web:
+            port: 8444
           hooks:
             port: 8443
 

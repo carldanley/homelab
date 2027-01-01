@@ -1,0 +1,83 @@
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: triage-web
+  namespace: echoes-triage-system
+  annotations:
+    gatus.home-operations.com/enabled: "false"
+spec:
+  hostnames:
+    - "triage.${DOMAIN_12}"
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: internal-10-14
+      namespace: kube-system
+      sectionName: domain-12-subdomain-https
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: external-10-14
+      namespace: kube-system
+      sectionName: domain-12-subdomain-https
+  rules:
+    - matches:
+        - headers:
+            - name: X-Forwarded-Proto
+              type: Exact
+              value: http
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            hostname: "triage.${DOMAIN_12}"
+            statusCode: 301
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            set:
+              - name: Strict-Transport-Security
+                value: max-age=31536000
+              - name: Permissions-Policy
+                value: "camera=(), geolocation=(), microphone=()"
+              - name: X-Frame-Options
+                value: DENY
+      timeouts:
+        request: 210s
+        backendRequest: 210s
+      backendRefs:
+        - name: triage-web
+          port: 8080
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: triage-web-http
+  namespace: kube-system
+  annotations:
+    gatus.home-operations.com/enabled: "false"
+spec:
+  hostnames:
+    - "triage.${DOMAIN_12}"
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: internal-10-14
+      namespace: kube-system
+      sectionName: domain-12-subdomain-http
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: external-10-14
+      namespace: kube-system
+      sectionName: domain-12-subdomain-http
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            hostname: "triage.${DOMAIN_12}"
+            statusCode: 301

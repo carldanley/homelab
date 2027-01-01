@@ -8,7 +8,7 @@ spec:
     - name: triage-database
     - name: triage-archive-schedule
   interval: 1h
-  path: ./kubernetes/apps/echoes-triage-system/application/credentials
+  path: ./kubernetes/apps/echoes-triage-system/app/credentials
   prune: true
   wait: true
   healthCheckExprs:
@@ -29,7 +29,7 @@ spec:
   dependsOn:
     - name: triage-application-credentials
   interval: 1h
-  path: ./kubernetes/apps/echoes-triage-system/application/evidence-egress
+  path: ./kubernetes/apps/echoes-triage-system/app/evidence-egress
   # Only the hostname is available to post-build substitution.
   postBuild:
     substituteFrom:
@@ -60,7 +60,7 @@ spec:
   dependsOn:
     - name: triage-application-credentials
   interval: 1h
-  path: ./kubernetes/apps/echoes-triage-system/application/schema-access
+  path: ./kubernetes/apps/echoes-triage-system/app/schema-access
   prune: true
   wait: true
   healthCheckExprs:
@@ -82,7 +82,7 @@ spec:
     - name: triage-schema-access
   interval: 1h
   timeout: 12m
-  path: ./kubernetes/apps/echoes-triage-system/application/schema
+  path: ./kubernetes/apps/echoes-triage-system/app/schema
   postBuild:
     substituteFrom:
       - kind: Secret
@@ -110,7 +110,7 @@ spec:
     - name: cert-manager-secrets
       namespace: cert-manager
   interval: 1h
-  path: ./kubernetes/apps/echoes-triage-system/application/identity
+  path: ./kubernetes/apps/echoes-triage-system/app/identity
   prune: true
   wait: true
   healthCheckExprs:
@@ -135,7 +135,7 @@ spec:
     - name: portal-secondary-route
       namespace: echoes-web-apps
   interval: 1h
-  path: ./kubernetes/apps/echoes-triage-system/application/api
+  path: ./kubernetes/apps/echoes-triage-system/app/api
   postBuild:
     substituteFrom:
       - kind: Secret
@@ -151,3 +151,61 @@ spec:
     name: flux-system
     namespace: flux-system
   targetNamespace: echoes-triage-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: triage-web
+spec:
+  dependsOn:
+    - name: triage-api
+  interval: 1h
+  path: ./kubernetes/apps/echoes-triage-system/app/web
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: domains-secret
+        optional: false
+      - kind: Secret
+        name: triage-registry-settings
+        optional: false
+  prune: true
+  wait: true
+  healthCheckExprs:
+    - apiVersion: cilium.io/v2
+      kind: CiliumNetworkPolicy
+      current: status.conditions.exists(c, c.type == 'Valid' && c.status == 'True')
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: echoes-triage-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: triage-web-route
+spec:
+  dependsOn:
+    - name: triage-web
+  interval: 1h
+  path: ./kubernetes/apps/echoes-triage-system/app/route
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: domains-secret
+        optional: false
+  prune: true
+  wait: true
+  healthCheckExprs:
+    - apiVersion: gateway.networking.k8s.io/v1
+      kind: HTTPRoute
+      current: >-
+        has(status.parents) && size(status.parents) == 2 &&
+        status.parents.all(p,
+          p.conditions.exists(c, c.type == 'Accepted' && c.status == 'True' && c.observedGeneration == metadata.generation) &&
+          p.conditions.exists(c, c.type == 'ResolvedRefs' && c.status == 'True' && c.observedGeneration == metadata.generation))
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system

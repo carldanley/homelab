@@ -8,10 +8,12 @@ spec:
     matchLabels:
       app.kubernetes.io/instance: triage-api
   ingress:
-    - fromEntities: [ingress]
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/instance: triage-web
       toPorts:
         - ports:
-            - port: "8080"
+            - port: "8444"
               protocol: TCP
     - fromEndpoints:
         - matchLabels:

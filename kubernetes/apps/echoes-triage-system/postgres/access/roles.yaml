@@ -34,8 +34,8 @@ spec:
     name: triage-postgres
   name: triage_runtime
   login: true
-  # Two pools of 12 plus one rolling surge and room for maintenance.
-  connectionLimit: 48
+  # Six pools of eight plus surge and draining capacity.
+  connectionLimit: 64
   password:
     mode: secret
     secret: triage-runtime
