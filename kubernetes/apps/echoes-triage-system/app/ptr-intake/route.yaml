@@ -67,10 +67,15 @@ spec:
           path:
             type: RegularExpression
             value: '^/v1/cases/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/attachments/original$'
+        # Separate the slots to stay within the gateway's RE2 program limit.
         - method: PUT
           path:
             type: RegularExpression
-            value: '^/v1/cases/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/diagnostics/(crash|performance)$'
+            value: '^/v1/cases/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/diagnostics/crash$'
+        - method: PUT
+          path:
+            type: RegularExpression
+            value: '^/v1/cases/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/diagnostics/performance$'
       timeouts:
         request: 180s
       backendRefs:
