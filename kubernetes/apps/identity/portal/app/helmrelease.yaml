@@ -29,7 +29,7 @@ spec:
                   seconds: 3
             image: &image
               repository: git.${DOMAIN_7}/${PORTAL_IMAGE_REPOSITORY}
-              tag: v0.4.38@sha256:f2c8af2f7d382e96a13f6760e2a1150c75341a5694189f10e5354cb04365d019
+              tag: v0.4.41@sha256:6ae467c7e48180be8a58314c48cc96bd0817a0077b6717d415a6250ad3488fc7
               pullPolicy: IfNotPresent
             args:
               - -sso-service
