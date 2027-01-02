@@ -122,7 +122,7 @@ spec:
           operator:
             image:
               repository: git.${DOMAIN_7}/${PTR_IMAGE_OWNER}/client-art-promotion
-              tag: "sha-6b0a37c7b206@sha256:d2dbce453d12b1e8ed9ff80067dc2142b42a14ef5a4694f1e1bd9d006191842d"
+              tag: "sha-7e00be3790fd@sha256:d075462ba19cf35942f74ccb8e2cb79c3b2811cb5912dc829d3406196da087d4"
               pullPolicy: IfNotPresent
             env:
               ARTWORK_DEPLOYMENT: ptr
