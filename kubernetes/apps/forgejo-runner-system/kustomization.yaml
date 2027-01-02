@@ -5,5 +5,4 @@ resources:
   - ./namespaces.yaml
   # Provision substitution values before the runner reconciles.
   - ./settings.yaml
-  - ./artwork.yaml
   - ./ks.yaml

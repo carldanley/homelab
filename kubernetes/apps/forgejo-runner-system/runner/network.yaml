@@ -70,6 +70,25 @@ spec:
             - index.crates.io
             - static.crates.io
 ---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: build-artwork-storage
+  namespace: forgejo-jobs
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/component: build
+  egress:
+    - toEntities: [world]
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+          serverNames:
+            - ${FORGEJO_ART_SIGNER}
+            - ${FORGEJO_ART_STORAGE}
+---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
