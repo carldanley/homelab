@@ -43,7 +43,7 @@ spec:
           app:
             image:
               repository: git.${DOMAIN_7}/${TRIAGE_IMAGE_OWNER}/triage-api
-              tag: v0.1.4@sha256:c10f60f4cdfac0c7df044d4988db6e72add393ff259cf4083ee38f4121fa5345
+              tag: v0.1.5@sha256:6480f8b5f0cd5dcc490fc74baa0a24cb0004eb1994099465ee9230fe25d1ec6f
               pullPolicy: IfNotPresent
             env:
               TRIAGE_MODE: identity-portal
