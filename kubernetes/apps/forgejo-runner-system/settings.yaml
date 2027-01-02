@@ -17,6 +17,8 @@ spec:
       data:
         FORGEJO_BUILD_LABEL: "{{ .FORGEJO_BUILD_LABEL }}"
         FORGEJO_BUILD_WORKFLOW: "{{ .FORGEJO_BUILD_WORKFLOW }}"
+        FORGEJO_ART_SIGNER: "{{ .FORGEJO_ART_SIGNER }}"
+        FORGEJO_ART_STORAGE: "{{ .FORGEJO_ART_STORAGE }}"
         # The runtime owner still depends on the original image setting.
         # Publish the CI repository and its verified digest together.
         FORGEJO_RUST_CI_IMAGE: '{{ .FORGEJO_RUST_CI_REPOSITORY }}:1.99.1-cache.1@sha256:a63a10e7f4a2d7f6017b2cf5affaa9249969140ca705786208e89ff46240a46b'
