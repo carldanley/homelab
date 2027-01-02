@@ -7,6 +7,16 @@ spec:
   groups:
     - name: echoes-ptr-art
       rules:
+        - alert: EchoesPtrArtPromotionStalled
+          expr: |-
+            time() - kube_cronjob_status_last_successful_time{namespace="echoes-ptr",cronjob="echoes-ptr-art-promotion"} > 2100
+              or absent(kube_cronjob_status_last_successful_time{namespace="echoes-ptr",cronjob="echoes-ptr-art-promotion"})
+          for: 10m
+          labels:
+            severity: warning
+            discord_channel: homelab-alerts
+          annotations:
+            summary: Echoes PTR artwork checks have stopped succeeding.
         - alert: EchoesPtrArtReaderUnavailable
           expr: |-
             kube_deployment_status_replicas_available{namespace="echoes-ptr",deployment="echoes-ptr-art"} < 3

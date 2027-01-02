@@ -1,0 +1,188 @@
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: echoes-ptr-art-promotion
+spec:
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: onepassword
+  target:
+    name: echoes-ptr-art-promotion
+  data:
+    - secretKey: forge
+      remoteRef:
+        key: echoes-ptr-art-promotion
+        property: forge
+    - secretKey: baseline
+      remoteRef:
+        key: echoes-ptr-art-promotion
+        property: baseline
+    - secretKey: access
+      remoteRef:
+        key: echoes-ptr-art-promotion
+        property: access
+    - secretKey: secret
+      remoteRef:
+        key: echoes-ptr-art-promotion
+        property: secret
+    - secretKey: seed
+      remoteRef:
+        key: echoes-ptr-art-promotion
+        property: seed
+        decodingStrategy: Base64
+    - secretKey: recipient.pem
+      remoteRef:
+        key: echoes-ptr-art-promotion
+        property: recipient
+        decodingStrategy: Base64
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: echoes-ptr-art-promotion
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: echoes-ptr-art-promotion
+  ingressDeny:
+    - fromEntities: [all]
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchName: echoes-ptr-postgres-rw.echoes-ptr.svc.cluster.local
+              - matchName: git.${DOMAIN_7}
+              - matchName: git.${DOMAIN_7}.echoes-ptr.svc.cluster.local
+              - matchName: ${PTR_R2_ORIGIN}
+              - matchName: ${PTR_R2_ORIGIN}.echoes-ptr.svc.cluster.local
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: echoes-ptr
+            cnpg.io/cluster: echoes-ptr-postgres
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    - toFQDNs:
+        - matchName: git.${DOMAIN_7}
+        - matchName: git.${DOMAIN_7}.echoes-ptr.svc.cluster.local
+        - matchName: ${PTR_R2_ORIGIN}
+        - matchName: ${PTR_R2_ORIGIN}.echoes-ptr.svc.cluster.local
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: echoes-ptr-art-promotion
+spec:
+  interval: 1h
+  releaseName: echoes-ptr-art-promotion
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  values:
+    controllers:
+      promotion:
+        type: cronjob
+        cronjob:
+          schedule: "*/5 * * * *"
+          concurrencyPolicy: Forbid
+          activeDeadlineSeconds: 1500
+          startingDeadlineSeconds: 90
+          backoffLimit: 0
+          successfulJobsHistory: 2
+          failedJobsHistory: 2
+        containers:
+          operator:
+            image:
+              repository: git.${DOMAIN_7}/${PTR_IMAGE_OWNER}/client-art-promotion
+              tag: "sha-6b0a37c7b206@sha256:d2dbce453d12b1e8ed9ff80067dc2142b42a14ef5a4694f1e1bd9d006191842d"
+              pullPolicy: IfNotPresent
+            env:
+              ARTWORK_DEPLOYMENT: ptr
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: [ALL]
+            resources:
+              requests:
+                cpu: 100m
+                memory: 192Mi
+              limits:
+                cpu: "2"
+                memory: 4Gi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      hostUsers: false
+      imagePullSecrets:
+        - name: forgejo-registry-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+    persistence:
+      scratch:
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 2Gi
+        globalMounts:
+          - path: /tmp
+      operator:
+        type: secret
+        name: echoes-ptr-art-promotion
+        defaultMode: 288
+        globalMounts:
+          - path: /run/art-operator
+            readOnly: true
+      database:
+        type: secret
+        name: echoes-ptr-art-db-operator
+        globalMounts:
+          - path: /run/art-db/url
+            subPath: url
+            readOnly: true
+      postgres-ca:
+        type: secret
+        name: echoes-ptr-postgres-ca
+        items:
+          - key: ca.crt
+            path: ca.crt
+        globalMounts:
+          - path: /postgres-ca
+            readOnly: true
+      library:
+        type: secret
+        name: echoes-ptr-art-library
+        globalMounts:
+          - path: /run/art-library/publisher.pub
+            subPath: publisher.pub
+            readOnly: true
+          - path: /run/art-library/wrap.key
+            subPath: wrap.key
+            readOnly: true
+          - path: /run/art-library/metadata.key
+            subPath: metadata.key
+            readOnly: true
+          - path: /run/art-library/target.json
+            subPath: target.json
+            readOnly: true
+          - path: /run/art-library/r2-reader.json
+            subPath: r2-reader.json
+            readOnly: true
