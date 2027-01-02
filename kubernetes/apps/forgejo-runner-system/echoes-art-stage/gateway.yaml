@@ -1,0 +1,104 @@
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: echoes-art-stage
+  namespace: forgejo-runner-system
+spec:
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: onepassword
+  data:
+    - secretKey: access
+      remoteRef: { key: echoes-art-staging, property: access }
+    - secretKey: secret
+      remoteRef: { key: echoes-art-staging, property: secret }
+    - secretKey: cert
+      remoteRef: { key: echoes-art-staging, property: cert }
+    - secretKey: key
+      remoteRef: { key: echoes-art-staging, property: key }
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: echoes-art-stage
+  namespace: forgejo-runner-system
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  values:
+    controllers:
+      gateway:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          gateway:
+            image:
+              repository: envoyproxy/envoy
+              tag: "v1.40.2@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb"
+            command: ["/usr/local/bin/envoy"]
+            args: ["-c", "/config/envoy.yaml", "--concurrency", "2", "--log-level", "warning"]
+            env:
+              AWS_EC2_METADATA_DISABLED: "true"
+              AWS_ACCESS_KEY_ID:
+                valueFrom:
+                  secretKeyRef: { name: echoes-art-stage, key: access }
+              AWS_SECRET_ACCESS_KEY:
+                valueFrom:
+                  secretKeyRef: { name: echoes-art-stage, key: secret }
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: [ALL]
+            probes:
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket: { port: 9443 }
+                  periodSeconds: 5
+            resources:
+              requests:
+                cpu: 25m
+                memory: 64Mi
+              limits:
+                memory: 384Mi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      hostUsers: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+    service:
+      gateway:
+        controller: gateway
+        ports:
+          https:
+            port: 9443
+    persistence:
+      config:
+        type: configMap
+        name: echoes-art-stage
+        globalMounts:
+          - path: /config
+            readOnly: true
+      tls:
+        type: secret
+        name: echoes-art-stage
+        items:
+          - key: cert
+            path: tls.crt
+          - key: key
+            path: tls.key
+        globalMounts:
+          - path: /tls
+            readOnly: true
