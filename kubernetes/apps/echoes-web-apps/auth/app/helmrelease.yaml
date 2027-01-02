@@ -29,7 +29,7 @@ spec:
                   seconds: 3
             image: &image
               repository: ${PORTAL_REGISTRY_HOST}/${PORTAL_IMAGE_REPOSITORY}
-              tag: v0.4.40@sha256:836b7c5b8d4093556c485e5af9db08e5815ca1fda48e382c1f1b797166578129
+              tag: v0.4.41@sha256:6ae467c7e48180be8a58314c48cc96bd0817a0077b6717d415a6250ad3488fc7
               pullPolicy: IfNotPresent
             args:
               - -sso-service
