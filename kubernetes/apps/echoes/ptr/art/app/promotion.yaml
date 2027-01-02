@@ -71,6 +71,20 @@ spec:
         - ports:
             - port: "5432"
               protocol: TCP
+    # The gateway checks the caller's policy again on the backend hop.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: forgejo-system
+            k8s:app.kubernetes.io/name: forgejo
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                host: git.${DOMAIN_7}
+                path: "/api/v1/repos/[^/]+/client/.*"
     - toFQDNs:
         - matchName: git.${DOMAIN_7}
         - matchName: git.${DOMAIN_7}.echoes-ptr.svc.cluster.local
