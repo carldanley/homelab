@@ -8,3 +8,4 @@ resources:
   - ./ciliumnetworkpolicy.yaml
   - ./podmonitor.yaml
   - ./prometheusrule.yaml
+  - ./promotion.yaml
