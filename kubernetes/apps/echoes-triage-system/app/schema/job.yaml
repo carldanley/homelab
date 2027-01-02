@@ -2,7 +2,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: triage-schema-v0-1-5
+  name: triage-schema-v0-1-7
 spec:
   backoffLimit: 1
   activeDeadlineSeconds: 600
@@ -11,7 +11,7 @@ spec:
       labels:
         app.kubernetes.io/name: triage-schema
         app.kubernetes.io/part-of: triage
-        app.kubernetes.io/version: v0.1.5
+        app.kubernetes.io/version: v0.1.7
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: migrate
-          image: &candidate git.${DOMAIN_7}/${TRIAGE_IMAGE_OWNER}/triage-api:v0.1.5@sha256:6480f8b5f0cd5dcc490fc74baa0a24cb0004eb1994099465ee9230fe25d1ec6f
+          image: &candidate git.${DOMAIN_7}/${TRIAGE_IMAGE_OWNER}/triage-api:v0.1.7@sha256:57b944a93990cf0e1dcd7e52394880823952a79aa42bf64c90152741d732b566
           args: ["migrate"]
           env:
             - name: TRIAGE_MODE
